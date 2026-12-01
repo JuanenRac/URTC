@@ -144,7 +144,7 @@ La fortaleza principal de URTC es su extrema versatilidad. En vez de cambiar la 
 
 Para manejar una variedad tan amplia de aplicaciones, el hardware de URTC está completamente equipado para controlar:
 
-* **Motores paso a paso NEMA:** NEMA 8, 11, 14, y 17 funcionan directamente desde el TMC2209 integrado, lo mismo que NEMA 23 y 34 - hasta **2,0 A** en cualquiera de ellos mediante la etapa de driver de la placa principal. Para NEMA 23/34 a su par nominal completo, un TMC5160 en el conector de expansión (ver abajo) soporta hasta **10 A**, escalado en corriente por los MOSFETs externos/resistencia de sensado elegidos para esa placa - el límite de 2,0 A integrado no aplica una vez que un motor se ha movido al driver de expansión.
+* **Motores paso a paso NEMA:** NEMA 8, 11, 14, y 17 funcionan directamente desde el TMC2209 integrado, lo mismo que NEMA 23 y 34 - hasta **2,0 A** en cualquiera de ellos mediante la etapa de driver de la placa principal. Para NEMA 23/34 a su par nominal completo, un TMC5160 en el conector de expansión (ver abajo) está pensado para hasta **10 A** (un objetivo de diseño, no un valor medido: la placa correspondiente aún es provisional), escalado en corriente por los MOSFETs externos/resistencia de sensado elegidos para esa placa - el límite de 2,0 A integrado no aplica una vez que un motor se ha movido al driver de expansión.
 * **Motores BLDC de 3 fases / motores gimbal** para movimiento de alta precisión.
 * **Motores con sensores Hall y tacómetros** para control en lazo cerrado.
 * **Entradas dedicadas** para sensores de proximidad óptica reflectivos como el TCRT5000, más una entrada genérica de fin de carrera/límite activa en bajo, compartida entre cuatro perfiles de herramienta.

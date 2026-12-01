@@ -145,7 +145,7 @@ Die Kernstärke von URTC ist seine extreme Vielseitigkeit. Statt für jeden ande
 
 Um eine so große Vielfalt an Anwendungen zu bewältigen, ist die URTC-Hardware voll ausgestattet, um zu steuern:
 
-* **NEMA-Schrittmotoren:** NEMA 8, 11, 14 und 17 laufen direkt über den integrierten TMC2209, ebenso wie NEMA 23 und 34 — bis zu **2,0 A** bei jedem davon über die Treiberstufe der Hauptplatine. Für NEMA 23/34 bei ihrem vollen Nenndrehmoment unterstützt ein TMC5160 am Erweiterungsstecker (siehe unten) bis zu **10 A**, stromskaliert durch die für diese Platine gewählten externen MOSFETs/den Messwiderstand — die integrierte 2,0-A-Grenze gilt nicht mehr, sobald ein Motor zum Erweiterungstreiber gewechselt ist.
+* **NEMA-Schrittmotoren:** NEMA 8, 11, 14 und 17 laufen direkt über den integrierten TMC2209, ebenso wie NEMA 23 und 34 — bis zu **2,0 A** bei jedem davon über die Treiberstufe der Hauptplatine. Für NEMA 23/34 bei ihrem vollen Nenndrehmoment ist ein TMC5160 am Erweiterungsstecker (siehe unten) für bis zu **10 A** gedacht (ein Entwurfsziel, kein gemessener Wert: die Platine dafür ist noch vorläufig), stromskaliert durch die für diese Platine gewählten externen MOSFETs/den Messwiderstand — die integrierte 2,0-A-Grenze gilt nicht mehr, sobald ein Motor zum Erweiterungstreiber gewechselt ist.
 * **3-Phasen-BLDC-/Gimbal-Motoren** für hochpräzise Bewegung.
 * **Motoren mit Hall-Sensoren und Tachometern** für Regelung im geschlossenen Regelkreis.
 * **Dedizierte Eingänge** für reflektive optische Näherungssensoren wie den TCRT5000, plus einen generischen Active-Low-Endstop-/Endschalter-Eingang, der von vier Werkzeugprofilen gemeinsam genutzt wird.
