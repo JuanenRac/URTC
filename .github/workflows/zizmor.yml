@@ -34,6 +34,6 @@ jobs:
     name: zizmor
     permissions:
       contents: read
-    uses: JuanenRac/JuanenRac/.github/workflows/zizmor.yml@e438190e5e3af11db3800a2d18bd4622b3658bd3 # main
+    uses: JuanenRac/JuanenRac/.github/workflows/zizmor.yml@107e6ff0b17c607d8c41bff9b1f69292792a8a09 # main
     with:
       min-severity: high
