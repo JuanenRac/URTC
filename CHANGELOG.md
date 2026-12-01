@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The README no longer promises 10 A for the TMC5160 expansion driver:** the figure is a design aim of the driver with external MOSFETs, not a measured one, and the board for it is still a provisional design with no target current. The eight languages follow.
+
 - **The firmware distribution page says what the published manifests hold:** `hmac_sha256` is only there when a build was given such a key; the current bootloaders check the record `<image>.imgsig`.
 
 - **The READMEs of the bootloaders describe the checks they make:** the one of the expansion slave still described its own signing key and an HMAC-SHA256 check, and left out the confirmation of the main board; the one of the main board named a signing key it does not hold. No firmware change.
