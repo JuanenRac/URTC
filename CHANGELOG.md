@@ -25,6 +25,8 @@ All notable changes to this project are documented here.
 
 - **The master of the stop can announce its silence (off as shipped, `URTC_ESTOP_MASTER_ANNOUNCE`):** a head with `ESTOP_FOLLOW` takes the lower of its own value and the announced one, from a frame that names its origin; host tests only, see `docs/ESTOP_MASTER_ANNOUNCE.md`.
 
+- **The README no longer dates the published releases:** it said the tagged releases were v0.3.x; it now says only that they exist, with the images built from this source, and that none has run on a real board.
+
 ## [0.5.2] - Configurable emergency-stop silence over CAN, short-write option for the slave link and fault-injection host tests
 
 - **More host tests of the update paths:** a flash write or erase that fails is injected at every operation of an update in both bootloaders (no success, no reset and no accepted application without the complete image), and the SHA-256 of the slave attestation is checked on a message whose padding needs a second block. The firmware is unchanged.
