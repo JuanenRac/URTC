@@ -970,6 +970,7 @@
 #define URTC_RACK_REPLY_NOT_HEATABLE 6u  /* refusal: The tool has no heater and takes only 0 */
 #define URTC_RACK_REPLY_HELD_RATE 7u  /* refusal: The command came too soon after the last one accepted for that tool */
 #define URTC_RACK_REPLY_UNKNOWN_COMMAND 8u  /* refusal: The rack does not know the command */
+#define URTC_RACK_REPLY_PREHEAT_LIMIT 9u  /* refusal: The pre-heat was refused because the slot ran out its longest pre-heat or is cooling; send 0 or swap the tool */
 
 /* --- multinode extension (implemented in the firmware behind a switch that is off by default, tested on the host only): see docs/MULTINODE.md --- */
 #define URTC_MN_VERSION 0x1u  /* Multinode extension version carried by the discovery frames */
