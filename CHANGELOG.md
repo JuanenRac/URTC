@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **The copy of the shared CAN identifiers is current again:** the header takes the reply reason that tells a target refused by the longest pre-heat. No behaviour changes.
+- **The copy of the shared CAN identifiers is current again:** the header and the document of the bus (`docs/CANBUS.TXT`) take the reply reason that tells a target refused by the longest pre-heat. No behaviour changes.
 
 - **The README no longer promises 10 A for the TMC5160 expansion driver:** the figure is a design aim of the driver with external MOSFETs, not a measured one, and the board for it is still a provisional design with no target current. The eight languages follow.
 
