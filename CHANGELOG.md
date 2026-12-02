@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The copy of the shared CAN identifiers is current again:** the header takes the reply reason that tells a target refused by the longest pre-heat. No behaviour changes.
+
 - **The README no longer promises 10 A for the TMC5160 expansion driver:** the figure is a design aim of the driver with external MOSFETs, not a measured one, and the board for it is still a provisional design with no target current. The eight languages follow.
 
 - **The firmware distribution page says what the published manifests hold:** `hmac_sha256` is only there when a build was given such a key; the current bootloaders check the record `<image>.imgsig`.

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.1",
+  "urtc_common_version": "0.3.2",
   "files": {
     "urtc_auth.h": {
       "from": "firmware_base/urtc_auth.h",
@@ -16,7 +16,7 @@
     },
     "urtc_can_ids.h": {
       "from": "generated/urtc_can_ids.h",
-      "sha256": "1fcbf452c47b46830afcca6aabbe4ac746c63ddaf13e23ddffe8d177d3ab950b"
+      "sha256": "679052546902b6eb205be54a2341e56cc991223d85997aa38198177450e1bc91"
     },
     "urtc_ed25519.c": {
       "from": "firmware_base/urtc_ed25519.c",
