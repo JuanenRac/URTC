@@ -14,7 +14,7 @@ Protocol version **2** (identifiers, layouts and magic payloads of `spec/can_pro
 | Updater (`URTC-UPDATER`) | program | 0.3.5 | 0.3.3 |
 | Smart rack (`URTC-SMART-RACK`) | firmware | 0.3.0 | 0.2.6 |
 | Vision tool (`URTC-VISION-TOOL`) | firmware | 0.2.4 | 0.2.6 |
-| Documentation generator (`URTC-DOCS`) | program | 0.2.0 | - |
+| Documentation generator (`URTC-DOCS`) | program | 0.2.1 | - |
 | Shared protocol and code (`URTC-COMMON`) | library | 0.3.3 | 0.3.3 |
 
 Every project listed speaks the protocol version above; "Shared code" is the version of URTC-COMMON the project carries a checked copy of.
