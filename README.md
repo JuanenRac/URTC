@@ -40,7 +40,7 @@
 
 | | |
 |---|---|
-| Version | `0.5.2` |
+| Version | `0.5.3` |
 | Maturity | Functional |
 | Tests | 322 (`python -m unittest discover -s tests`), plus 88 C host suites (ctest) |
 | Stack | STM32F303 / bxCAN / 25 tool profiles |
