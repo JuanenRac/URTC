@@ -78,6 +78,16 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_tool("latest").returncode, 2)
 
 class CompatibilityTests(unittest.TestCase):
+    def test_the_row_of_the_repository_must_name_the_version(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "urtc.project.json").write_text('{"name": "URTC", "version": "0.5.3"}', encoding="utf-8")
+            row = "| Tool head firmware (`URTC`) | firmware | {} (main firmware 0.5.3) | 0.3.4 |"
+            self.assertIsNone(cs.table_problem(row.format("0.5.3"), "0.5.3", Path(d)))
+            self.assertIn("names 0.5.2", cs.table_problem(row.format("0.5.2"), "0.5.3", Path(d)))
+            self.assertIn("names no version", cs.table_problem("| x |", "0.5.3", Path(d)))
+            self.assertIsNone(cs.table_problem(row.format("0.5.3"), "0.5.2", Path(d)))
+
     def test_the_table_loses_its_generator_comment_and_is_appended_to_the_notes(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:

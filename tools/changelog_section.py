@@ -10,11 +10,14 @@
     python tools/changelog_section.py 0.3.9 --heading  with the heading line
     python tools/changelog_section.py 0.3.9 --compat   followed by the compatibility table of docs/COMPATIBILITY.md
 
+With --compat the table must name the version in the row of this repository (raise the row before the version).
+
 Exit status 1 when the version has no section or its section is empty, so a release job stops instead of
 publishing a release with no notes.
 """
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -52,6 +55,30 @@ def compatibility_table(root: Path = ROOT) -> str | None:
     return "\n".join(lines).strip() + "\n"
 
 
+def row_version(table: str, repo: str) -> str | None:
+    """The version the row of `repo` names in the compatibility table, or None when the table has no such row."""
+    found = re.search(rf"(?m)^\|[^|\n]*\(`{re.escape(repo)}`\)[^|\n]*\|[^|\n]*\|\s*(\d+(?:\.\d+){{2,3}})(?![\d.])", table)
+    return found.group(1) if found else None
+
+
+def table_problem(table: str, version: str, root: Path = ROOT) -> str | None:
+    """Why the table cannot go with the notes of `version`, or None. The row of this repository (the name in urtc.project.json) must name the version.
+    A version older than the one of the manifest is not checked: the table of a later checkout names the later version."""
+    try:
+        manifest = json.loads((root / "urtc.project.json").read_text(encoding="utf-8"))
+        name, current = str(manifest["name"]), str(manifest["version"])
+        older = tuple(map(int, version.split("."))) < tuple(map(int, current.split(".")))
+    except (OSError, ValueError, KeyError, TypeError):
+        return "urtc.project.json is missing or has no name and version: the row of this repository cannot be checked"
+    if older:
+        return None
+    named = row_version(table, name)
+    if named == version:
+        return None
+    return (f"docs/COMPATIBILITY.md names {named or 'no version'} for {name}, not {version}: write the row first "
+            f"(in URTC-COMMON: python tools/compat_table.py --set {name}={version}) and copy the table here")
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv if not a.startswith("--")]
     if len(args) != 1 or not re.fullmatch(r"\d+(\.\d+){2,3}", args[0]):
@@ -66,6 +93,10 @@ def main(argv: list[str]) -> int:
         table = compatibility_table()
         if table is None:
             print("docs/COMPATIBILITY.md is missing: copy it from URTC-COMMON (tools/vendor_copy.py sync --set compat)", file=sys.stderr)
+            return 1
+        problem = table_problem(table, args[0])
+        if problem is not None:
+            print(problem, file=sys.stderr)
             return 1
         found = found + "\n" + table
     sys.stdout.write(found)
