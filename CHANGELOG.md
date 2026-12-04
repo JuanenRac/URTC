@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The expansion board overview no longer states 10 A per coil as a capability of the TMC5160A:** it is a design aim, not a measured figure, as the motor section already says. Eight languages.
+
 ## [0.5.3] - Opt-in version compatibility and stop announce switches, current bootloader documentation and copies of the shared code
 
 - **The copy of the compatibility table is current again:** the copy in `docs/` follows the table of versions of the shared code, with the current version of the updater, the smart rack and the vision tool.
