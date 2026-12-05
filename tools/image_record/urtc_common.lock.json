@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.4",
+  "urtc_common_version": "0.3.5",
   "files": {
     "__init__.py": {
       "from": "src/urtc_common/__init__.py",
-      "sha256": "4abc2ce56ef55036346e2a3b15cbd3466bc971e14538c4fd8f4a26948a2efb36"
+      "sha256": "f1ac697db868d6cda8342b42c9788a61b7fe2398211ab82e707c29148032e0d1"
     },
     "ed25519.py": {
       "from": "src/urtc_common/ed25519.py",
