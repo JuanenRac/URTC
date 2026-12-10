@@ -91,8 +91,11 @@ extern I2C_HandleTypeDef hi2c1;
 // rollback counter below.
 // -----------------------------------------------------------------------
 // The lowest signed counter this build accepts, whatever the metadata says: a floor compiled in, so that erasing the metadata page does not reopen
-// the counters already retired by an earlier release. The floor that is kept in flash can only be higher.
+// the counters already retired by an earlier release. The floor that is kept in flash can only be higher. The official build passes the value of
+// keys/image_trust.json (slave_min_counter) on the command line; a bench build has none.
+#ifndef URTC_SLAVE_COUNTER_FLOOR
 #define URTC_SLAVE_COUNTER_FLOOR 0UL
+#endif
 
 // -----------------------------------------------------------------------
 // I2C LINK protocol (register-style, not CAN framed) - the main board's

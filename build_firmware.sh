@@ -152,9 +152,14 @@ step "1b. Host logic tests (plain gcc, not arm-none-eabi-gcc)"
 # frame/EEPROM validation can be exercised on the host against a fake I2C
 # driver, with no F303 board attached. Final on-target timing/accuracy
 # validation of the thermal head still needs the physical MLX9064x.
-if [ "${HYDRA_UMC_SKIP_HOST_TESTS:-0}" = "1" ]; then
-    warn "host logic tests skipped (HYDRA_UMC_SKIP_HOST_TESTS=1)"
+if [ "${URTC_SKIP_HOST_TESTS:-0}" = "1" ]; then
+    warn "host logic tests skipped (URTC_SKIP_HOST_TESTS=1)"
 elif ! command -v "${HOST_CC:-cc}" >/dev/null 2>&1 && ! command -v gcc >/dev/null 2>&1; then
+    # a CI run or a release that cannot run the tests must not look like one that passed them
+    if [ "${URTC_CI:-0}" = "1" ] || [ "${URTC_RELEASE:-0}" = "1" ]; then
+        fail "no host C compiler (cc/gcc) found: the host logic tests are required with URTC_CI=1 or URTC_RELEASE=1"
+        echo ""; echo "$PASS passed, $WARN warnings, $FAIL failed"; exit 1
+    fi
     warn "no host C compiler (cc/gcc) found - skipping host logic tests"
 else
     # The suites and their compiler flags live in one list (tools/run_host_tests.py),
@@ -340,6 +345,8 @@ else
     echo ""; echo "$PASS passed, $WARN warnings, $FAIL failed"; exit 1
 fi
 MASTER_KEY_FLAGS="$(python3 "$ROOT/firmware_signing.py" cflags master)" || exit 1
+# The rollback floor of the expansion slave bootloader (official builds only; the main one gets its floor from the trust header).
+SLAVE_FLOOR_FLAGS="$(python3 "$ROOT/firmware_signing.py" floor slave)" || exit 1
 # The metadata of the main bootloader: two alternating pages (URTC_BL_META_AB=1, src/common/urtc_meta_ab.h) in the official build (URTC_RELEASE=1), the
 # append-only log of one page in the bench build. URTC_BL_META_AB=0 or 1 in the environment overrides either choice. A board installed with the log of one
 # page moves to the two pages by itself and keeps its serial and its rollback counter (src/common/urtc_meta_migrate.h).
@@ -460,7 +467,7 @@ SRC="$ROOT/src/F303-slave/boot"
 # pattern too - filename convention URTC_SLAVE_BOOTLOADER_v{MAJOR}.{MINOR}.
 # {PATCH} replaces the old unversioned URTC_SLAVE_BOOTLOADER name.
 SLAVE_BOOT_VER=$(version_or_bump "$SRC/slaveboot_common.h" BOOTLOADER_VERSION)
-compile_dir "$SRC" "$OUT"
+compile_dir "$SRC" "$OUT" "$SLAVE_FLOOR_FLAGS"
 SLAVE_BOOT_NAME="URTC_SLAVE_BOOTLOADER_v${SLAVE_BOOT_VER}"
 link_objects "$OUT"
 arm-none-eabi-gcc $LDCOMMON -T"$SRC/STM32F303CBTx_SLAVEBOOT.ld" \

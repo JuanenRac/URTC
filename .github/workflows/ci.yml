@@ -70,7 +70,7 @@ jobs:
           URTC_SLAVE_LINK_CRC: "1"
           URTC_SLAVE_SHORT_WRITE_DISPATCH: "1"
           URTC_ESTOP_MASTER_ANNOUNCE: "1"
-          HYDRA_UMC_SKIP_HOST_TESTS: "1"
+          URTC_SKIP_HOST_TESTS: "1"
         shell: bash
         run: ./build_firmware.sh --clean
       - name: Compile with the stored version rule switched on (compile and size only, the host suites ran above)
@@ -81,7 +81,7 @@ jobs:
           URTC_BL_VERSION_COMPAT_COMMAND: "1"
           URTC_APP_VERSION_COMPAT_RELAY: "1"
           URTC_SLAVE_VERSION_COMPAT: "1"
-          HYDRA_UMC_SKIP_HOST_TESTS: "1"
+          URTC_SKIP_HOST_TESTS: "1"
         shell: bash
         run: |
           ./build_firmware.sh --clean

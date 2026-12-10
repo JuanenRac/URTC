@@ -52,7 +52,32 @@ class TrustFileTests(unittest.TestCase):
             self.assertEqual(path.read_bytes().decode("utf-8").splitlines(), trust.header_text(DOC, flavour).splitlines(), path.name)
         text = trust.header_text(DOC, "dev")
         self.assertIn(f"URTC_TRUST_TABLE_SIZE {len(trust.table_bytes(DOC, 'dev'))}u", text)
-        self.assertIn(f"URTC_TRUST_MIN_COUNTER {DOC['min_counter']}UL", text)
+        self.assertIn("URTC_TRUST_MIN_COUNTER 0UL", text)      # a bench bootloader has no floor
+        self.assertIn(f"URTC_TRUST_MIN_COUNTER {DOC['min_counter']}UL", trust.header_text(DOC, "release"))
+
+    def test_the_rollback_floors_keep_up_with_the_released_counters(self):
+        ledger = trust.load(trust.LEDGER_FILE)
+        self.assertEqual(trust.floor_problems(DOC, ledger), [])
+
+    def test_a_floor_left_behind_or_set_above_the_releases_is_reported(self):
+        ledger = {"counters": [{"image": "MAIN", "version": "1.0.0", "counter": 8}, {"image": "SLAVE", "version": "1.0.0", "counter": 4}]}
+        doc = dict(copy.deepcopy(DOC), min_counter=0, slave_min_counter=4, rollback_floor_margin=0)
+        self.assertEqual(len(trust.floor_problems(doc, ledger)), 1)
+        self.assertIn("min_counter is 0", trust.floor_problems(doc, ledger)[0])
+        doc.update(min_counter=6, rollback_floor_margin=2)      # two releases may be given back
+        self.assertEqual(trust.floor_problems(doc, ledger), [])
+        doc.update(min_counter=9)                               # the newest release itself would be refused
+        self.assertIn("above 8", trust.floor_problems(doc, ledger)[0])
+
+    def test_the_slave_floor_reaches_the_compiler_only_in_an_official_build(self):
+        sys.path.insert(0, str(ROOT))
+        import firmware_signing  # noqa: PLC0415
+        self.assertEqual(firmware_signing.slave_floor_cflags({}), "")
+        self.assertEqual(firmware_signing.slave_floor_cflags({"URTC_RELEASE": "1"}), f"-DURTC_SLAVE_COUNTER_FLOOR={DOC['slave_min_counter']}UL")
+        for script, flag in (("build_firmware.sh", 'compile_dir "$SRC" "$OUT" "$SLAVE_FLOOR_FLAGS"'), ("build_firmware.bat", "%CFLAGS% !SLAVE_FLOOR_FLAGS!")):
+            self.assertIn(flag, (ROOT / script).read_text(encoding="utf-8"), script)
+        header = (ROOT / "src" / "F303-slave" / "boot" / "slaveboot_common.h").read_text(encoding="utf-8")
+        self.assertIn("#ifndef URTC_SLAVE_COUNTER_FLOOR", header)
 
     def test_a_wrong_key_id_or_a_weaker_default_policy_is_refused(self):
         bad = copy.deepcopy(DOC)

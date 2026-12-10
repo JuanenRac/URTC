@@ -168,6 +168,16 @@ refuses an image whose counter is below it (reason 0x05). After a good install
 the floor is the counter of the image. Nothing overrides the counter, not even
 the authorised downgrade of 0x7FD, which lifts only the version ordering.
 
+The compiled floor is what still holds when the metadata is lost (both pages
+unreadable, or a bootloader written again over SWD). The official builds take it
+from keys/image_trust.json (min_counter for the main board, slave_min_counter for
+the expansion slave) and it must keep up with the released counters of
+keys/counter_ledger.json: "python tools/image_trust.py check-floor" says so, and
+rollback_floor_margin (0 by default) is how many counters below the highest one
+it may stay. When a line is added to the ledger, raise the floor in the same
+change and run "python tools/image_trust.py headers". Bench builds have a floor
+of 0.
+
 Metadata. One 2 KB page holds an append-only log of 72-byte records
 (generation, state, CRC-32); nothing is erased to make a record, the valid
 record with the highest generation is the state, and a record cut by a power
@@ -207,7 +217,11 @@ which the previous key still verifies, the time of the host and a counter. The
 bootloader only verifies; it does not answer the command. 0x7EA operation 05
 returns the state (number of keys, flags, seconds left) on 0x7EB and the valid
 ids on 0x7ED. The rotation is held in RAM: a reset goes back to the current key
-alone and the host sends the command again. Built as it ships (option at 0)
+alone and the host sends the command again. This means the command does not
+retire a key for good: after any reset the key it replaced is the trusted one
+again, and the same recorded command is accepted once more (its counter and time
+are forgotten too). Only a bootloader written with a new table, where that key
+is marked revoked or is no longer there, retires it. Built as it ships (option at 0)
 every key of the table verifies, the command is not read and operation 05 is
 not answered. The table still bounds everything: a command can only choose
 among the keys the table holds.

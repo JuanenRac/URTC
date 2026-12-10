@@ -87,6 +87,8 @@ def verify_set(folder: Path, tag: str, with_elf: bool = False, root: Path = ROOT
         ledger_file = root / "keys" / "counter_ledger.json"
         ledger = json.loads(ledger_file.read_text(encoding="utf-8")) if ledger_file.is_file() else None
         problems.extend(verify_image_records.check_counters(folder, ledger))
+        if doc is not None and ledger is not None:
+            problems.extend(verify_image_records.floor_problems(doc, ledger))
     return problems, names
 
 

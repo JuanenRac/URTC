@@ -60,7 +60,6 @@ def check_folder(folder: Path, flavour: str = "release", doc: dict | None = None
     except trust.TrustFileError as error:
         return [f"the {flavour} trust table cannot be built: {error}"]
     table = image_sig.parse_table(table_bytes)
-    floor = int(doc["min_counter"])
     problems: list[str] = []
     records = sorted(folder.glob("*.imgsig"))
     for record in records:
@@ -69,6 +68,7 @@ def check_folder(folder: Path, flavour: str = "release", doc: dict | None = None
             problems.append(f"{record.name}: not the record of an application image (URTC_MAIN_FIRMWARE_v*.bin or URTC_SLAVE_FIRMWARE_v*.bin)")
             continue
         _, hardware_id = HARDWARE[found.group(1)]
+        floor = trust.counter_floor(doc, found.group(1), flavour)
         version = (int(found.group(2)), int(found.group(3)), int(found.group(4)), int(found.group(5) or 0))
         image = folder / record.name[: -len(".imgsig")]
         if not image.is_file():
@@ -90,6 +90,11 @@ def check_folder(folder: Path, flavour: str = "release", doc: dict | None = None
             if why:
                 problems.append(f"{boot.name}: {why}; the keys that sign are not the keys it trusts")
     return problems
+
+
+def floor_problems(doc: dict, ledger: dict) -> list[str]:
+    """The compiled rollback floors against the ledger (tools/image_trust.py floor_problems)."""
+    return _trust_module().floor_problems(doc, ledger)
 
 
 def check_counters(folder: Path, ledger: dict | None) -> list[str]:

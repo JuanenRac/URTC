@@ -15,10 +15,12 @@
 #
 # CLI (used by build_firmware.sh/.bat):
 #   python3 firmware_signing.py cflags master          -> -DURTC_TRUST_DEV for the bench table, nothing for the release one
+#   python3 firmware_signing.py floor slave            -> the rollback floor of the slave bootloader as a compiler flag (release builds), nothing for a bench build
 #   python3 firmware_signing.py check                  -> prints trust=dev|release
 #   python3 firmware_signing.py hmac master FILE       -> hex HMAC of FILE (legacy bootloaders only)
 import hashlib
 import hmac
+import json
 import os
 import re
 import sys
@@ -101,6 +103,21 @@ def cflags(board, env=None):
     raise SigningKeyError(f"{board!r} takes no compiler flag: the expansion slave bootloader holds no key")
 
 
+def slave_floor_cflags(env=None):
+    """The compiler flag that gives the slave bootloader of an official build its rollback floor (keys/image_trust.json, slave_min_counter). The main board
+    gets its floor from the generated trust header; a bench build of either keeps a floor of 0."""
+    if trust_flavour(env) != "release":
+        return ""
+    try:
+        with open(os.path.join(ROOT, "keys", "image_trust.json"), encoding="utf-8") as f:
+            floor = json.load(f)["slave_min_counter"]
+    except (OSError, ValueError, KeyError) as exc:
+        raise SigningKeyError(f"cannot read the rollback floor of the slave from keys/image_trust.json: {exc}") from exc
+    if type(floor) is not int or not 0 <= floor <= 0xFFFFFFFF:
+        raise SigningKeyError("slave_min_counter of keys/image_trust.json is not a 32-bit number")
+    return f"-DURTC_SLAVE_COUNTER_FLOOR={floor}UL"
+
+
 def hmac_file(board, path, env=None):
     key, _kind = load_key(board, env)
     with open(path, "rb") as f:
@@ -136,6 +153,8 @@ def main(argv):
     try:
         if argv[1] == "cflags" and len(argv) == 3:
             print(cflags(argv[2]))
+        elif argv[1] == "floor" and argv[2:] == ["slave"]:
+            print(slave_floor_cflags())
         elif argv[1] == "check" and len(argv) == 2:
             flavour = trust_flavour()
             if flavour == "dev":
@@ -144,7 +163,7 @@ def main(argv):
         elif argv[1] == "hmac" and len(argv) == 4:
             print(hmac_file(argv[2], argv[3]))
         else:
-            print("usage: firmware_signing.py cflags master | check | hmac master FILE", file=sys.stderr)
+            print("usage: firmware_signing.py cflags master | floor slave | check | hmac master FILE", file=sys.stderr)
             return 2
     except SigningKeyError as exc:
         print(f"firmware_signing.py: {exc}", file=sys.stderr)

@@ -28,6 +28,7 @@ def make_doc(min_counter=0):
     public = sg.public_of(SEED)
     doc["flavours"]["release"]["keys"] = [{"state": "current", "public": public.hex(), "key_id": trust.key_id(public).hex()}]
     doc["min_counter"] = min_counter
+    doc["slave_min_counter"] = 0
     return doc
 
 
@@ -109,6 +110,13 @@ class RecordsTests(unittest.TestCase):
         self.put(counter=4)
         self.assertEqual(self.problems(make_doc(min_counter=4)), [])
         self.assertTrue(any("rollback_counter" in p for p in self.problems(make_doc(min_counter=5))))
+
+    def test_each_kind_of_image_has_its_own_floor(self):
+        self.put("URTC_SLAVE_FIRMWARE_v0.3.1.bin", hardware=SLAVE_HW, version=(0, 3, 1, 0), counter=4)
+        doc = make_doc(min_counter=9)   # the floor of the main board says nothing about a slave image
+        self.assertEqual(self.problems(doc), [])
+        doc["slave_min_counter"] = 5
+        self.assertTrue(any("rollback_counter" in p for p in self.problems(doc)))
 
     def test_a_record_that_is_not_well_formed_is_refused(self):
         image = self.put()

@@ -116,7 +116,15 @@ echo === 1b. Host logic tests (same suites as build_firmware.sh) ===
 set "COVERAGE_ARGS="
 if defined URTC_COVERAGE_FLOOR set "COVERAGE_ARGS=--coverage-floor %URTC_COVERAGE_FLOOR%"
 python "%ROOT%\tools\run_host_tests.py" --build-dir "%BUILD%" %COVERAGE_ARGS%
+set "HOST_TESTS_REQUIRED="
+if "%URTC_CI%"=="1" set "HOST_TESTS_REQUIRED=1"
+if "%URTC_RELEASE%"=="1" set "HOST_TESTS_REQUIRED=1"
 if errorlevel 2 (
+    if defined HOST_TESTS_REQUIRED (
+        echo   FAIL host logic tests were not run and they are required with URTC_CI=1 or URTC_RELEASE=1: they need WSL or a Linux host
+        set /a FAIL+=1
+        goto :summary
+    )
     echo   WARN host logic tests were not run: they need WSL or a Linux host
     set /a WARN+=1
 ) else if errorlevel 1 (
@@ -307,6 +315,13 @@ if errorlevel 1 (
 )
 set "MASTER_KEY_FLAGS="
 for /f "usebackq delims=" %%k in (`python "%ROOT%\firmware_signing.py" cflags master`) do set "MASTER_KEY_FLAGS=%%k"
+REM The rollback floor of the expansion slave bootloader (official builds only; the main one gets its floor from the trust header).
+set "SLAVE_FLOOR_FLAGS="
+for /f "usebackq delims=" %%k in (`python "%ROOT%\firmware_signing.py" floor slave`) do set "SLAVE_FLOOR_FLAGS=%%k"
+if "%URTC_RELEASE%"=="1" if not defined SLAVE_FLOOR_FLAGS (
+    echo   FAIL the rollback floor of the slave bootloader could not be read
+    exit /b 1
+)
 REM The metadata of the main bootloader: two alternating pages (URTC_BL_META_AB=1, src\common\urtc_meta_ab.h) in the official build (URTC_RELEASE=1), the
 REM append-only log of one page in the bench build. URTC_BL_META_AB=0 or 1 in the environment overrides either choice. A board installed with the log of
 REM one page moves to the two pages by itself and keeps its serial and its rollback counter (src\common\urtc_meta_migrate.h).
@@ -494,7 +509,7 @@ if not defined SLAVE_BOOT_VER (
 set "SLAVE_BOOT_NAME=URTC_SLAVE_BOOTLOADER_v!SLAVE_BOOT_VER!"
 set "SECTION_FAIL=0"
 for %%f in ("!SRC!\*.c") do (
-    arm-none-eabi-gcc %CFLAGS% -I"!SRC!" -x c -c "%%f" -o "!OUT!\%%~nf.o"
+    arm-none-eabi-gcc %CFLAGS% !SLAVE_FLOOR_FLAGS! -I"!SRC!" -x c -c "%%f" -o "!OUT!\%%~nf.o"
     if errorlevel 1 (echo   FAIL %%~nf.c failed to compile & set "SECTION_FAIL=1")
 )
 if "!SECTION_FAIL!"=="1" (

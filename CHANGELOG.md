@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A build that cannot run the host tests no longer passes in CI or in a release:** without a host C compiler, `build_firmware.sh` and `.bat` now fail with `URTC_CI=1` or `URTC_RELEASE=1`. The switch that skips them is now `URTC_SKIP_HOST_TESTS`.
+
+- **The documentation of the signed key rotation says what it does not do:** the rotation lives in RAM, so after a reset the replaced key is trusted again and the same recorded command is accepted; only a bootloader with a new table retires a key.
+
+- **The official bootloaders now have a rollback floor of their own:** the lowest signed counter they accept when their metadata is lost is the highest released one (main board 6, expansion slave 3; it was 0), taken from `keys/image_trust.json`. A guard fails when the floor falls behind the ledger of released counters (`tools/image_trust.py check-floor`). Boards already flashed are not touched; bench builds keep a floor of 0.
+
 - **Current copies of the compatibility table and of the release notes tool:** the notes of a release are now refused when the table names another version of this project than the one released.
 
 - **The expansion board overview no longer states 10 A per coil as a capability of the TMC5160A:** it is a design aim, not a measured figure, as the motor section already says. Eight languages.
