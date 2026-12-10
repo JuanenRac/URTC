@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The compatibility table names the shared code each program really runs:** the Shared
+
+code column of the copy in `docs/` now follows the copy of the protocol code of each project.
+
 - **A build that cannot run the host tests no longer passes in CI or in a release:** without a host C compiler, `build_firmware.sh` and `.bat` now fail with `URTC_CI=1` or `URTC_RELEASE=1`. The switch that skips them is now `URTC_SKIP_HOST_TESTS`.
 
 - **The documentation of the signed key rotation says what it does not do:** the rotation lives in RAM, so after a reset the replaced key is trusted again and the same recorded command is accepted; only a bootloader with a new table retires a key.
