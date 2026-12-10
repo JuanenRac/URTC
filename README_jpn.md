@@ -40,7 +40,7 @@
 
 | | |
 |---|---|
-| バージョン | `0.5.3` |
+| バージョン | `0.5.4` |
 | 成熟度 | 機能する |
 | テスト | 334 (`python -m unittest discover -s tests`), 加えて C のホストスイート 88 個（ctest） |
 | 技術 | STM32F303 / bxCAN / 25 tool profiles |

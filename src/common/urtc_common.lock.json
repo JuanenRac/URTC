@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.5",
+  "urtc_common_version": "0.3.6",
   "files": {
     "urtc_auth.h": {
       "from": "firmware_base/urtc_auth.h",

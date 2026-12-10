@@ -40,7 +40,7 @@
 
 | | |
 |---|---|
-| Version | `0.5.3` |
+| Version | `0.5.4` |
 | Reifegrad | Funktionsfähig |
 | Tests | 334 (`python -m unittest discover -s tests`), dazu 88 C-Host-Suiten (ctest) |
 | Technik | STM32F303 / bxCAN / 25 tool profiles |

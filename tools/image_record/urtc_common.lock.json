@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.5",
+  "urtc_common_version": "0.3.6",
   "files": {
     "__init__.py": {
       "from": "src/urtc_common/__init__.py",
-      "sha256": "f1ac697db868d6cda8342b42c9788a61b7fe2398211ab82e707c29148032e0d1"
+      "sha256": "3ea1198d77c71697fe252e26654a9346d720d4739a4eef219a24e0539efa5eb3"
     },
     "downgrade_order.py": {
       "from": "src/urtc_common/downgrade_order.py",

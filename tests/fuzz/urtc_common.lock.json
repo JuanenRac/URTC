@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.5",
+  "urtc_common_version": "0.3.6",
   "files": {
     "fuzz_corpus.txt": {
       "from": "conformance/fuzz_corpus.txt",

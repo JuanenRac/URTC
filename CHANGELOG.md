@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.4] - Signed downgrade order, persistent key rotation, whole thermal chunks and a rollback floor
+
+- **Current copies of the shared code:** they are those of version 0.3.6 of the shared code.
+
 - **A thermal chunk now arrives whole:** its four frames were queued at once and the chip has three transmit mailboxes, so the fourth was dropped and a raw or calibrated chunk never completed. The head now waits for a free mailbox, for a bounded number of tries (`URTC_THERMAL_TX_WAIT_SPINS`, a few milliseconds at most) and without touching the watchdog. Host test with a bus that takes time to send; not yet run on a board.
 
 - **Current copy of the compatibility table:** it names the shared code the firmware and the gateway now carry.
