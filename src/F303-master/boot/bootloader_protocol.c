@@ -6,9 +6,9 @@
 #include "stm32f3xx_hal.h"
 #include <string.h>
 #include "bootloader_common.h"
-#if URTC_BL_VERSION_COMPAT_COMMAND
-// With the stored version rule built in, this file is optimised for size: the 28 KB of the bootloader have no room for it otherwise. The signature and hash
-// files keep their optimisation, so the time of a verification does not change. As shipped (switch off) nothing here changes.
+#if URTC_BL_VERSION_COMPAT_COMMAND || URTC_BL_ROTATION_COMMAND
+// With the stored version rule or the key rotation built in, this file is optimised for size: the 28 KB of the bootloader have no room for it otherwise. The
+// signature and hash files keep their optimisation, so the time of a verification does not change. As shipped (switches off) nothing here changes.
 #pragma GCC optimize ("Os")
 #endif
 #include "bootloader_protocol.h"
@@ -22,9 +22,12 @@
 #include "urtc_bl_serial.h"
 #include "urtc_key_rotation.h"
 #include "urtc_key_rotation_cmd.h"
+#include "urtc_downgrade_order.h"
 #if URTC_BL_VERSION_COMPAT_COMMAND
 #include "urtc_version_compat.h"
 #endif
+
+static urtc_bl_node_t bl_node;   // who this head answers as (BlSelect_Init); the signed downgrade order may name its serial
 
 static uint8_t CAN_WaitForFreeMailbox(void) {
     // 50 attempts x 1ms = 50ms max - a small fraction of the ~800ms IWDG
@@ -104,13 +107,11 @@ void CAN_SendHeartbeat(uint8_t status, uint8_t progress_percent) {
 // ---------------------------------------------------------------------------
 // Rotation of the signing key (urtc_key_rotation.h / urtc_key_rotation_cmd.h). It is OFF in the build: with URTC_BL_ROTATION_COMMAND at 0 (the default) every key
 // of the trust table verifies exactly as before, the command is not read and 0x7EA operation 05 is not answered. Turned on, the bootloader keeps a rotation
-// state in RAM: the current key of the table only, until a command signed by that key (the HOST signs, with its time) names the new current key and a window
-// during which the previous key still verifies. The window runs on the uptime of this bootloader shifted by the time of the host. A reset forgets the command and
-// goes back to the current key alone (fail closed); the host sends the command again after a reset.
+// state that starts at the current key of the table, until a command signed by that key (the HOST signs, with its time) names the new current key and a window
+// during which the previous key still verifies. The window runs on the uptime of this bootloader shifted by the time of the host. The new current key, the
+// counter and the time of the command are written to the metadata pages before the command takes effect, so they survive a reset or a power cut and the same
+// command sent again is refused. The window is not kept (there is no clock while the power is off): after a reset only the current key verifies.
 // ---------------------------------------------------------------------------
-#ifndef URTC_BL_ROTATION_COMMAND
-#define URTC_BL_ROTATION_COMMAND 0
-#endif
 #ifndef URTC_BL_ROTATION_MAX_WINDOW_S
 #define URTC_BL_ROTATION_MAX_WINDOW_S (7u * 86400u)
 #endif
@@ -146,7 +147,7 @@ static uint32_t rot_now(void) {
     return rot_uptime_s() + rot_state.clock_offset;
 }
 
-// Starts from the trust table: only its current key is valid until a command says otherwise.
+// Starts from the trust table, then applies what the metadata pages keep of the last command: its current key (when the table still holds it), counter and time.
 static void rot_load(void) {
     if (rot_ready) return;
     const TrustKeys_t *trust = Trust_Active();
@@ -161,6 +162,14 @@ static void rot_load(void) {
     }
     rot_state.allow = 1u;
     rot_state.max_window_s = URTC_BL_ROTATION_MAX_WINDOW_S;
+    uint8_t kept_id[URTC_KR_KEY_ID_SIZE];
+    uint32_t kept_counter, kept_time;
+    if (RotationState_Read(kept_id, &kept_counter, &kept_time)) {
+        rot_state.last_counter = kept_counter;
+        rot_state.last_host_time = kept_time;
+        rot_state.clock_offset = kept_time - rot_uptime_s();   // the clock does not go back before the last command
+        if (urtc_krc_find(&rot_state, kept_id) >= 0) memcpy(rot_state.rotation.current, kept_id, URTC_KR_KEY_ID_SIZE);
+    }
     rot_chunks = 0;
     rot_ready = 1;
 }
@@ -233,7 +242,8 @@ void HandleRotationChunk(uint8_t *data) {
     if (rot_chunks != ROT_ALL_CHUNKS) return;
     rot_chunks = 0;
     urtc_krc_state_t next;
-    if (urtc_krc_decide(&rot_state, rot_record, URTC_KRC_RECORD_SIZE, rot_uptime_s(), &next) == URTC_KRC_OK) {
+    if (urtc_krc_decide(&rot_state, rot_record, URTC_KRC_RECORD_SIZE, rot_uptime_s(), &next) == URTC_KRC_OK &&
+        RotationState_Store(next.rotation.current, next.last_counter, next.last_host_time)) {   // kept first: a command that cannot be kept changes nothing
         rot_state = next;
     }
     memset(rot_record, 0, sizeof rot_record);
@@ -295,7 +305,7 @@ void HandleVersionQuery(void) {
         uint8_t txD3[URTC_VERSION_PATCH_FRAME_DLC];
         urtc_version_patch_frame_build(txD3, 0x01,
             have_meta ? urtc_minor_field_patch(meta.version_minor) : URTC_PATCH_UNKNOWN,
-            URTC_PATCH_FLAG_END_UPDATE_PATCH);
+            URTC_PATCH_FLAG_END_UPDATE_PATCH | URTC_VERSION_FLAG_SIGNED_DOWNGRADE);
         txH3.StdId = URTC_CAN_ID_VERSION_PATCH;
         txH3.IDE = CAN_ID_STD;
         txH3.RTR = CAN_RTR_DATA;
@@ -534,13 +544,10 @@ static uint32_t current_page_index = 0;
 uint8_t  update_in_progress = 0;
 uint32_t update_last_activity_tick = 0;
 uint8_t  update_failed = 0;
-// Set only by HandleAuthorizeDowngrade's own magic payload, reset to 0 at
-// the start of every fresh HandleStartUpdate (0x7F1) and consumed
-// unconditionally the moment HandleEndUpdate's own anti-rollback check
-// runs - one-shot per update attempt, so an authorization can never
-// silently carry over into a later, unrelated attempt. See
-// HandleAuthorizeDowngrade's own comment for why this exists at all.
-static uint8_t update_downgrade_authorized = 0;
+// The signed downgrade order of this attempt (0x7FD, urtc_downgrade_order.h): its frames and which of them have arrived. Cleared at the start of every
+// update and again at its end, so an order never carries over into a later attempt.
+static uint8_t  downgrade_order[URTC_DGO_CHUNKS * URTC_DGO_CHUNK_BYTES];
+static uint16_t downgrade_chunks = 0;
 
 static uint8_t FlushPageBuffer(void) {
     uint32_t page_addr = BACKUP_APP_ADDR + (current_page_index * FLASH_PAGE_SIZE);
@@ -650,29 +657,25 @@ void HandleStartUpdate(uint8_t *data) {
     current_page_index = 0;
     update_in_progress = 1;
     update_failed = 0;
-    update_downgrade_authorized = 0; // every fresh update attempt starts unauthorized - see this flag's own declaration comment
+    downgrade_chunks = 0; // every fresh update attempt starts without an order
     update_last_activity_tick = HAL_GetTick();
     CAN_SendStatus(STATUS_RECEIVING);
 }
 
-// Authorizes the CURRENT update attempt to install a version older than
-// what's already running, bypassing HandleEndUpdate's own anti-rollback
-// check just this once. Magic payload, same reasoning as
-// CAN_ID_ENTER_BOOTLOADER/CAN_ID_ERASE_FRAM's own magic payloads - a
-// deliberate downgrade is a real, occasionally-needed operation (reverting
-// a bad release), but it must never happen by accident the way a bare
-// "allow older version" flag with no confirmation could. Only meaningful
-// between HandleStartUpdate and HandleEndUpdate for the SAME attempt - see
-// update_downgrade_authorized's own declaration comment for the full
-// one-shot reasoning.
-uint8_t DowngradeIsAuthorized(void) {
-    return update_downgrade_authorized;
+// One frame of the signed order that lets the CURRENT update attempt install a version older than the installed one (reverting a bad release). The frames are
+// only collected here; the signature is checked at the end of the update, over the digest of the image actually received. The fixed four bytes that earlier
+// bootloaders took are not an order and change nothing.
+void HandleDowngradeOrderChunk(const uint8_t *data) {
+    if (!update_in_progress || update_failed) return;
+    const uint8_t index = data[0];
+    if (index >= URTC_DGO_CHUNKS) return;
+    memcpy(&downgrade_order[index * URTC_DGO_CHUNK_BYTES], data + 1, URTC_DGO_CHUNK_BYTES);
+    downgrade_chunks = (uint16_t)(downgrade_chunks | (1u << index));
+    update_last_activity_tick = HAL_GetTick();
 }
 
-void HandleAuthorizeDowngrade(uint8_t *data) {
-    if (data[0] == 0xD0 && data[1] == 0x9E && data[2] == 0x12 && data[3] == 0xAD) {
-        update_downgrade_authorized = 1;
-    }
+uint8_t DowngradeOrderIsComplete(void) {
+    return downgrade_chunks == URTC_DGO_ALL_CHUNKS;
 }
 
 // Blocks waiting for the host's own page-ack (CAN_ID_READBACK_PAGE_ACK)
@@ -933,16 +936,23 @@ void HandleEndUpdate(uint8_t *data) {
     }
 
     // Anti-rollback by version: a validly signed image is still rejected if it declares a version older than what's already running, UNLESS this exact
-    // attempt was explicitly authorized via HandleAuthorizeDowngrade (0x7FD's own magic payload). The signed counter above is never overridable. Only
+    // attempt brought a signed downgrade order for this very image (0x7FD), by a key that may sign now. The signed counter above is never overridable. Only
     // enforced when there's an existing valid version to roll back from - a blank board or one recovering from corrupted metadata has nothing to compare
     // against. The version is part of what the record signs, so it cannot be changed without breaking the signature.
     if (have_current && current_meta.state == META_STATE_APP_VALID) {
         // The minor field may carry the PATCH number in its high byte (see
         // urtc_version_wire.h); an image that declares none counts as patch 0 when the
         // installed version has one (URTC_VERSION_LEGACY_IS_PATCH_ZERO).
-        if (BL_VERSION_ROLLBACK(version_major, version_minor,
-                                current_meta.version_major, current_meta.version_minor)
-            && !update_downgrade_authorized) {
+        uint8_t older = BL_VERSION_ROLLBACK(version_major, version_minor, current_meta.version_major, current_meta.version_minor) ? 1u : 0u;
+        if (older && DowngradeOrderIsComplete()) {
+            HAL_IWDG_Refresh(&hiwdg);   // a second signature check follows the one of the image record
+            if (urtc_downgrade_order_allows(downgrade_order, THIS_HARDWARE_ID, bl_node.serial, actual_digest,
+                                            (const uint8_t (*)[URTC_ED25519_PUBLIC_KEY_SIZE])accepted, accepted_count)) {
+                older = 0u;
+            }
+            HAL_IWDG_Refresh(&hiwdg);
+        }
+        if (older) {
             CAN_SendVerifyFailReason(VERIFY_FAIL_REASON_ROLLBACK);
             update_in_progress = 0;
             update_failed = 1;
@@ -951,11 +961,8 @@ void HandleEndUpdate(uint8_t *data) {
             return;
         }
     }
-    // Consumed here regardless of whether the block above actually needed
-    // it (new_version could have been >= current_version, making the flag
-    // moot for this attempt) - one-shot per attempt either way, per this
-    // flag's own declaration comment.
-    update_downgrade_authorized = 0;
+    // Consumed here whether or not the block above needed it: one-shot per attempt.
+    downgrade_chunks = 0;
 
     // Backup slot is now fully verified: size matched, CRC32 matched, the
     // signature verified, HardwareID was checked before a single byte was written.
@@ -1030,8 +1037,6 @@ void HandleEndUpdate(uint8_t *data) {
 #ifndef URTC_BL_PROGRAMMABLE_SERIAL
 #define URTC_BL_PROGRAMMABLE_SERIAL 0
 #endif
-
-static urtc_bl_node_t bl_node;
 
 static uint32_t programmed_serial(void) {
 #if URTC_BL_PROGRAMMABLE_SERIAL

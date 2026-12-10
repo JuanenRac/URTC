@@ -13,6 +13,7 @@
 //   S6\r O\r C\r   accepted and ignored (bit rate, open, close)                        ->  \r
 //   V\r            answered with the version of the bootloader as an SLCAN version line
 //   Wnnnn\r        (this program only) let nnnn milliseconds of the bootloader's clock pass: how a test reaches its 10 s timeout at once
+//   M\r            (this program only) leave the mark the application leaves when it accepts 0x7F0, so the session after the next reset is one asked for
 //   X\r            printed by the program when the bootloader reset the chip (the program starts it again, flash and backup register kept)
 //   J\r            printed when the bootloader jumped to the application; the program ends there, as the bootloader does
 //
@@ -128,6 +129,8 @@ static void next_line_hook(void)
                 f->hdr.DLC = dlc;
                 memcpy(f->data, data, dlc);
                 fake_tick += 1;
+            } else if (part[0] == 'M') {
+                URTC_BOOT_SESSION_REG = URTC_BOOT_SESSION_MAGIC;
             } else if (part[0] == 'W') {
                 fake_tick += (uint32_t)strtoul(part + 1, 0, 10) % 60001u;
             } else if (part[0] == 'V') {

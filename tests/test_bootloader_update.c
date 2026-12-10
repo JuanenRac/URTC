@@ -128,6 +128,30 @@ static void send_record(const uint8_t record[76], int chunks)
     }
 }
 
+static const uint8_t *downgrade_case(const char *name)
+{
+    for (unsigned i = 0; i < BOOT_DOWNGRADE_CASE_COUNT; i++)
+        if (strcmp(BOOT_DOWNGRADE_CASES[i].name, name) == 0) return BOOT_DOWNGRADE_CASES[i].order;
+    printf("  MISSING downgrade case %s\n", name);
+    static const uint8_t none[76] = {0};
+    return none;
+}
+
+// The first `chunks` of the 11 frames of a signed downgrade order on 0x7FD: index, then 7 bytes.
+static void send_order_chunks(const uint8_t order[76], int chunks)
+{
+    for (int i = 0; i < chunks; i++) {
+        uint8_t f[8] = { (uint8_t)i, 0, 0, 0, 0, 0, 0, 0 };
+        for (int k = 0; k < 7; k++) {
+            int at = i * 7 + k;
+            f[1 + k] = at < 76 ? order[at] : 0;
+        }
+        HandleDowngradeOrderChunk(f);
+    }
+}
+
+static void send_order(const char *name) { send_order_chunks(downgrade_case(name), 11); }
+
 static void send_data(uint32_t size)
 {
     for (uint32_t off = 0; off < size; off += 8) {
@@ -430,19 +454,16 @@ static void test_signed_counter(int *failures)
     run_update(good(1500, 0, urtc_minor_field_pack(4, 3)));
     TEST_ASSERT(status_seen(STATUS_VERIFY_OK) && Metadata_Read(&meta) && meta.counter == 1, "a counter equal to the floor installs (the same release can be flashed again)");
 
-    // the authorised downgrade lowers the version rule, never the counter
+    // the signed downgrade order lifts the version rule, never the counter
     fresh();
     seed_metadata_counter(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000, 5);
     make_image(1500);
     start_update(1500, THIS_HARDWARE_ID);
-    {
-        uint8_t magic[4] = { 0xD0, 0x9E, 0x12, 0xAD };
-        HandleAuthorizeDowngrade(magic);
-    }
+    send_order("any_1500");
     send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11);
     send_data(1500);
     end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
-    TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK && main_slot_blank(), "an authorised downgrade does not override the signed counter");
+    TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK && main_slot_blank(), "a signed downgrade order does not override the signed counter");
 }
 
 static const MetaRecord_t *log_slot(uint32_t index)
@@ -713,32 +734,70 @@ void run_bootloader_update_tests(int *failures)
     run_update(good(1500, 0, urtc_minor_field_pack(9, 9)));
     TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "lower major is a rollback whatever the minor");
 
-    // Authorized downgrade: magic payload only, one-shot per attempt.
+    // Downgrade: only a signed order for this very image allows it, one-shot per attempt.
     fresh();
     seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
     {
         make_image(1500);
         start_update(1500, THIS_HARDWARE_ID);
-        uint8_t wrong_magic[4] = { 0xD0, 0x9E, 0x12, 0xAC };
-        HandleAuthorizeDowngrade(wrong_magic);
+        send_order("any_1500");
         send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
         end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
-        TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "a wrong downgrade magic does not authorize");
-    }
-    fresh();
-    seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
-    {
-        make_image(1500);
-        start_update(1500, THIS_HARDWARE_ID);
-        uint8_t magic[4] = { 0xD0, 0x9E, 0x12, 0xAD };
-        HandleAuthorizeDowngrade(magic);
-        send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
-        end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
-        TEST_ASSERT(status_seen(STATUS_VERIFY_OK) && main_slot_equals_image(1500), "the downgrade magic authorizes this attempt");
+        TEST_ASSERT(status_seen(STATUS_VERIFY_OK) && main_slot_equals_image(1500), "a signed order allows the older version");
         Metadata_Read(&meta);
         TEST_ASSERT(urtc_minor_field_minor(meta.version_minor) == 3, "downgraded version is recorded");
     }
-    // The payload URTC-COMMON writes down for 0x7FD is the one that authorizes.
+    // an order for one head is for that head
+    fresh();
+    seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
+    {
+        fake_uid[0] = 0x11223344u; fake_uid[1] = 0x55667788u; fake_uid[2] = 0x99AABBCCu;
+        BlSelect_Init();
+        make_image(1500);
+        start_update(1500, THIS_HARDWARE_ID);
+        send_order("for_this_head");
+        send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
+        end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
+        TEST_ASSERT(status_seen(STATUS_VERIFY_OK) && main_slot_equals_image(1500), "an order that names the serial of this head is obeyed");
+    }
+    {
+        static const char *const refused[] = { "third_key_1500", "for_another_image", "for_the_slave", "for_another_head" };
+        for (unsigned i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+            fresh();
+            seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
+            make_image(1500);
+            start_update(1500, THIS_HARDWARE_ID);
+            send_order(refused[i]);
+            send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
+            end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
+            TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK && main_slot_blank(), refused[i]);
+        }
+    }
+    // a damaged signature, a missing frame and the fixed bytes of the earlier bootloaders authorise nothing
+    fresh();
+    seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
+    {
+        uint8_t damaged[76];
+        memcpy(damaged, downgrade_case("any_1500"), 76);
+        damaged[40] ^= 0x01;
+        make_image(1500);
+        start_update(1500, THIS_HARDWARE_ID);
+        send_order_chunks(damaged, 11);
+        send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
+        end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
+        TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "an order with a damaged signature is refused");
+    }
+    fresh();
+    seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
+    {
+        make_image(1500);
+        start_update(1500, THIS_HARDWARE_ID);
+        send_order_chunks(downgrade_case("any_1500"), 10);
+        TEST_ASSERT(!DowngradeOrderIsComplete(), "ten frames of eleven are not an order");
+        send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
+        end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
+        TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "an incomplete order authorizes nothing");
+    }
     fresh();
     seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
     {
@@ -746,32 +805,36 @@ void run_bootloader_update_tests(int *failures)
         for (int i = 0; i < URTC_VEC_COUNT(URTC_VEC_MAGIC); i++) {
             if (URTC_VEC_MAGIC[i].id == 0x7FD) shared = URTC_VEC_MAGIC[i].data;
         }
-        TEST_ASSERT(shared != 0, "the shared vectors have a payload for 0x7FD");
+        TEST_ASSERT(shared != 0, "the shared vectors have the payload of the earlier bootloaders for 0x7FD");
         if (shared != 0) {
+            uint8_t frame[8] = {0};
+            memcpy(frame, shared, 4);
             make_image(1500);
             start_update(1500, THIS_HARDWARE_ID);
-            uint8_t payload[4];
-            memcpy(payload, shared, 4);
-            HandleAuthorizeDowngrade(payload);
+            HandleDowngradeOrderChunk(frame);   // its first byte is no index of an order
             send_record(find_case(1500, 0, urtc_minor_field_pack(3, 0), 1)->record, 11); send_data(1500);
             end_update(ref_crc32(image, 1500), 0, urtc_minor_field_pack(3, 0));
-            TEST_ASSERT(status_seen(STATUS_VERIFY_OK) && main_slot_equals_image(1500), "the 0x7FD payload of the shared vectors authorizes the downgrade");
+            TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK && main_slot_blank(), "the four fixed bytes no longer authorize a downgrade");
         }
     }
-    // The authorization from the previous attempt does not carry over.
+    // The order of a previous attempt does not carry over.
     fresh();
     seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
     run_update(good(1500, 0, urtc_minor_field_pack(3, 0)));
-    TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "an earlier authorization is not reused by a new attempt");
-    // Authorization given before START is cleared by START.
+    TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "an earlier order is not reused by a new attempt");
+    // An order sent before START is not kept.
     fresh();
     seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
     {
-        uint8_t magic[4] = { 0xD0, 0x9E, 0x12, 0xAD };
-        HandleAuthorizeDowngrade(magic);
+        send_order("any_1500");
         run_update(good(1500, 0, urtc_minor_field_pack(3, 0)));
-        TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "START clears a stale downgrade authorization");
+        TEST_ASSERT(fail_reason() == VERIFY_FAIL_REASON_ROLLBACK, "an order that arrives with no update in progress is dropped");
     }
+    // The version answer says that this bootloader wants the signed order.
+    fresh();
+    HandleVersionQuery();
+    TEST_ASSERT(tx_find(URTC_CAN_ID_VERSION_PATCH, 0) && (tx_find(URTC_CAN_ID_VERSION_PATCH, 0)->data[2] & URTC_VERSION_FLAG_SIGNED_DOWNGRADE) != 0,
+                "the version answer announces the signed downgrade order");
 
     // ---- flash error paths -----------------------------------------------------
     fresh();
@@ -853,7 +916,7 @@ void run_bootloader_update_tests(int *failures)
         TEST_ASSERT(hw == THIS_HARDWARE_ID && v->data[5] == 0 && v->data[6] == 0 && v->data[7] == 3, "0x7F9 reports the installed hardware id, major and minor");
     }
     const FakeTxFrame *p = tx_find(URTC_CAN_ID_VERSION_PATCH, 0);
-    TEST_ASSERT(p && p->dlc == 3 && p->data[0] == 0x01 && p->data[1] == 5 && p->data[2] == URTC_PATCH_FLAG_END_UPDATE_PATCH, "0x7E9: bootloader side, installed patch 5, end-update-patch capability flag");
+    TEST_ASSERT(p && p->dlc == 3 && p->data[0] == 0x01 && p->data[1] == 5 && p->data[2] == (URTC_PATCH_FLAG_END_UPDATE_PATCH | URTC_VERSION_FLAG_SIGNED_DOWNGRADE), "0x7E9: bootloader side, installed patch 5, end-update-patch and signed-downgrade capability flags");
     const FakeTxFrame *b = tx_find(CAN_ID_BOOTLOADER_VERSION_RESPONSE, 0);
     TEST_ASSERT(b && b->dlc == 3 && b->data[0] == BOOTLOADER_VERSION_MAJOR && b->data[1] == BOOTLOADER_VERSION_MINOR && b->data[2] == BOOTLOADER_VERSION_PATCH, "0x7FA carries the bootloader's own version triplet");
 

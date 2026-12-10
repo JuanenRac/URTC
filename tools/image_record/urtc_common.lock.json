@@ -6,6 +6,10 @@
       "from": "src/urtc_common/__init__.py",
       "sha256": "f1ac697db868d6cda8342b42c9788a61b7fe2398211ab82e707c29148032e0d1"
     },
+    "downgrade_order.py": {
+      "from": "src/urtc_common/downgrade_order.py",
+      "sha256": "78cc48c4ee805e70f7245949b327fd026a865de4a7e1e269b9d61a39087a0609"
+    },
     "ed25519.py": {
       "from": "src/urtc_common/ed25519.py",
       "sha256": "c32eae555fee5c8d5061aeffcb44be1c116c628bc28aff3f62897fa925cbda6f"

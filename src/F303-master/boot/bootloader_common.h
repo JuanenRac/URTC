@@ -85,7 +85,7 @@ extern I2C_HandleTypeDef hi2c2;
 #define CAN_ID_BOOTLOADER_VERSION_RESPONSE URTC_CAN_ID_BOOTLOADER_VERSION_RESPONSE // sent ONLY by the bootloader, right alongside 0x7F9
 #define CAN_ID_QUERY_ERROR_COUNTERS URTC_CAN_ID_QUERY_ERROR_COUNTERS // sent to either the application or this bootloader, whichever is currently running - same dual-answerable convention as CAN_ID_QUERY_VERSION
 #define CAN_ID_ERROR_COUNTERS_RESPONSE URTC_CAN_ID_ERROR_COUNTERS_RESPONSE // sent BY whichever answered: DLC=2, TEC (Transmit Error Counter) + REC (Receive Error Counter), read directly from the CAN peripheral's own ESR register
-#define CAN_ID_AUTHORIZE_DOWNGRADE URTC_CAN_ID_AUTHORIZE_DOWNGRADE // sent to THIS bootloader: DLC=4, magic payload 0xD0,0x9E,0x12,0xAD - authorizes the CURRENT update attempt only to install an older version than what's running, bypassing HandleEndUpdate's own anti-rollback check just this once
+#define CAN_ID_AUTHORIZE_DOWNGRADE URTC_CAN_ID_AUTHORIZE_DOWNGRADE // sent to THIS bootloader: DLC=8 x11, index (0-10) + 7 bytes of the signed downgrade order (urtc_downgrade_order.h) that lets the CURRENT update attempt only install an older version; the 4 fixed bytes of the earlier bootloaders are ignored
 // CAN_ID_READBACK is used bidirectionally, distinguished by DLC - same
 // convention CAN_ID_STATUS already uses for its own DLC=1-vs-2 verify-fail
 // reason. Master->bootloader with any DLC starts the transfer; the very
@@ -155,6 +155,12 @@ void CAN_SendHeartbeat(uint8_t status, uint8_t progress_percent);
 // URTC_BL_VERSION_COMPAT_COMMAND=1 keeps in the metadata how an image without a PATCH number is read, changed only by a signed command (urtc_version_compat.h,
 // docs/VERSION_COMPAT.md). OFF by default: the rule is the build option URTC_VERSION_LEGACY_IS_PATCH_ZERO and none of the code is compiled. It needs the two
 // metadata pages (URTC_BL_META_AB=1).
+// URTC_BL_ROTATION_COMMAND=1 lets a signed command change which key of the trust table signs (urtc_key_rotation_cmd.h). The change is kept in the metadata
+// pages, so this needs URTC_BL_META_AB=1 too. Off by default.
+#ifndef URTC_BL_ROTATION_COMMAND
+#define URTC_BL_ROTATION_COMMAND 0
+#endif
+
 #ifndef URTC_BL_VERSION_COMPAT_COMMAND
 #define URTC_BL_VERSION_COMPAT_COMMAND 0
 #endif

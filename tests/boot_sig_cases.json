@@ -249,6 +249,36 @@
    "record": "cbf14f467ab78621cbf14f467ab78621000000000000000000000000000f42a400000002c22d7c206bd021306a8e0e80805b6491df6d23fb7c113e6543a08bc190555cf91ed4351609ea331aab3ffa4f0dbc99a9ce8a352d8f095d1cc721cfbd51af3707"
   }
  ],
+ "downgrade": [
+  {
+   "name": "any_1500",
+   "order": "00000000fe58bb1362df0ea6431502db7ef9dc3c95d575bcc9e23261a5247abcbcd3863dbe996bdf45bbb3c979a58dfbc2915a196623fb72e59337f4378c4c025508049cf7115db01934bb0b"
+  },
+  {
+   "name": "other_key_1500",
+   "order": "00000000cbf14f467ab7862108d032f3cc5b8bb2e7bb3f6cecc03881c40ed7eaf12b085e4ad7abb333156bd8f18745ec3bfd8a0df2e4d9e030c2829675a08c769f6fd0f4df084fc0887eb307"
+  },
+  {
+   "name": "third_key_1500",
+   "order": "00000000a54b6832a2801d75afac717cc8232d7d0ac0a0a1b5b0d4deec11195ce956e45952427991ce51ee64de2e53a470470eeb9628bead46696bc00f1145c85a1b02caf0cf3c5eb621900f"
+  },
+  {
+   "name": "for_another_image",
+   "order": "00000000fe58bb1362df0ea6bfea5bb3e082049a212b7aa6d1c8d81c9e17bfe1c07f7dd94774028e7cabe76193f1c75978cfe5bbc77699976df1c24ffbff28aa4f37669643ef19dcc53c9d04"
+  },
+  {
+   "name": "for_the_slave",
+   "order": "00000000fe58bb1362df0ea6c8b0e08dbcd09bacb856c16a4073bff91a5b1dbaac99857681fd6b661f222827c71bac83af8780a04737913b9b3d8908b1f2da52200115a20ded2690b084da0d"
+  },
+  {
+   "name": "for_this_head",
+   "order": "d1b81b41fe58bb1362df0ea6aa1d36342da7476c3e19afa053abb4f1d4747f6aec076e7ec83a3f37ead705e0cb578c714a9bce0b573f03317e5bbb679ddd9d072062b70e3401f981822fcb0b"
+  },
+  {
+   "name": "for_another_head",
+   "order": "d1b81b40fe58bb1362df0ea63a270beff64c0adeed49d762ed9dc4a7549ebde3cde2e713f9f2b2faa9cb84eeb7eeb9fdb3852b4184880c8c6abca6c2f20f755be500a5a20c1cfaffe3cade0f"
+  }
+ ],
  "sealed": [
   {
    "name": "main_sealed",

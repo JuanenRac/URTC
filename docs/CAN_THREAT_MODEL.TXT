@@ -35,8 +35,10 @@ The firmware protects against ACCIDENTS, not against a hostile node:
   0x140/0x1C0/
   0x1D0/0x200 ...  drive motors, weld/ultrasonic pulses, UV - same model
   0x7F0 + magic    reset the board into its bootloader
-  0x7FD + magic    authorize a downgrade for the update in progress
-                   (the image must still be correctly signed)
+  0x7FD            send the order that authorizes a downgrade; the bootloader
+                   obeys only one signed for that very image with a key it
+                   trusts (a bootloader written before this takes four fixed
+                   bytes that any node can send)
   0x7FE            read back the installed application (the firmware is
                    not secret: it is published in this repository)
                    Both bootloader commands are answered only in a session

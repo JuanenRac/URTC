@@ -251,6 +251,7 @@
    "defines": [
     "-DURTC_HOST_TEST",
     "-DURTC_TRUST_DEV",
+    "-DURTC_BL_META_AB=1",
     "-DURTC_BL_ROTATION_COMMAND=1"
    ]
   },

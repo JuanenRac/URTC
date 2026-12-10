@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.0",
+  "urtc_common_version": "0.3.5",
   "files": {
     "fuzz_corpus.txt": {
       "from": "conformance/fuzz_corpus.txt",
-      "sha256": "76edf6443137650ac141bf1d60b26cbc37a1dd62d084ee447e4bf1f59c7f0a5e"
+      "sha256": "8f185d34f59d666a292017399a4b06556eb7e1b4b3aa3702fb5b473dbbc78e9e"
     }
   }
 }

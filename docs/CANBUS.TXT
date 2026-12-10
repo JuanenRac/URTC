@@ -1445,6 +1445,13 @@ Data:
   - rxData[0]: Chunk index (same range as 0x252 above)
 Effect: triggers a 4-frame response on 0x255 (below), same reasoning as
         0x252/0x253.
+Check of a chunk: with DLC 2 and rxData[1] = 1 the answer is not the data but
+        one frame of 4 bytes on 0x255: chunk index, 1, and the CRC-16 of the
+        chunk (CRC-16/CCITT-FALSE: polynomial 0x1021, start 0xFFFF, over the
+        index byte and then the 32 data bytes; high byte first). The four data
+        frames carry no index, so this is how a host knows it put the right
+        bytes in the right place. Firmware that predates it ignores the second
+        byte and sends the four data frames.
 
 ID: 0x255 [URTC Tool Head -> Master, sent as 4 consecutive frames answering 0x254]
 Calibrated temperature chunk data
@@ -1857,25 +1864,29 @@ Data:
         connection), not a fault in this board's own command handling.
 
 ID: 0x7FD [Master -> URTC Tool Head, handled by THIS bootloader only]
-Authorize downgrade for the current update attempt
-DLC: 4 bytes
+Signed downgrade order for the current update attempt
+DLC: 8 bytes, 11 frames
 Data:
-  - rxData[0..3]: Magic payload 0xD0, 0x9E, 0x12, 0xAD
-Effect: bypasses HandleEndUpdate's own anti-rollback check (see 0x7F4
-        above) for THIS update attempt only - installing a validly-signed
-        image with a version older than what's already running is
-        normally rejected (verify-fail reason 0x05) specifically so a
-        version with a since-discovered vulnerability can't be replayed;
-        this command exists for the genuine, occasionally-needed case of
-        deliberately reverting to an older release. One-shot: reset to
-        unauthorized at the start of every fresh 0x7F1 (so it must be
-        sent again for each attempt that needs it, never carries over to
-        an unrelated later update), and consumed the moment 0x7F4's own
-        anti-rollback check runs, whether or not the version actually
-        turned out to need it. Sending this does NOT skip re-uploading
-        the firmware itself - the full image still goes through
-        0x7F1/0x7F2/0x7F7/0x7F4 exactly as any other update would, only
-        the version-ordering check is bypassed.
+  - rxData[0]:    index of the frame, 0 to 10
+  - rxData[1..7]: 7 bytes of the order (the last byte of frame 10 is zero)
+Order (76 bytes): target serial (4, big-endian; 0 = any board) | key id (8)
+        | Ed25519 signature (64). The signature covers "URTC-DOWNGRD-V1\0"
+        (16), the hardware id (4), the SHA-256 of the image (32), the target
+        (4) and the key id (8).
+Effect: lets THIS update attempt install a validly-signed image whose version
+        is older than the one installed, which is otherwise refused
+        (verify-fail reason 0x05, see 0x7F4 above) so that a version with a
+        since-discovered vulnerability cannot be replayed. The order names one
+        image and one kind of board, and is signed with a key the bootloader
+        trusts at that moment. It is judged at 0x7F4, over the digest of the
+        image actually received. It never lowers the signed rollback counter.
+        One-shot: dropped at every 0x7F1 and consumed at 0x7F4. Send the
+        frames after 0x7F1 and before 0x7F4.
+  Which form: a bootloader that takes this order says so with the flag 0x02 of
+        0x7E9. An earlier bootloader takes the 4 fixed bytes D0 9E 12 AD
+        (DLC 4) and ignores these frames; a current one ignores the 4 bytes.
+  Making one: python tools/sign_downgrade_order.py <image>.bin writes
+        <image>.bin.downgrade, which the flasher sends.
   Session: honoured only in a bootloader session that the application
         started by accepting 0x7F0 (it leaves a mark that the bootloader
         reads once at start-up and clears), or when no valid application
@@ -2095,7 +2106,7 @@ accepted.
   0x7FA -> Bootloader's own version, Bootloader-only, alongside 0x7F9 (DLC:3)
   0x7FB -> Query CAN error counters (App or Bootloader, whichever's running - DLC:any)
   0x7FC -> CAN error counter response, TEC + REC (App or Bootloader - DLC:2)
-  0x7FD -> Authorize downgrade for current update attempt, magic payload (Bootloader - DLC:4)
+  0x7FD -> Signed downgrade order for current update attempt, 11 frames (Bootloader - DLC:8; earlier bootloaders: fixed bytes, DLC:4)
   0x7FE -> Read back main slot's current contents, size then raw bytes (Bootloader - DLC:any, 4 first reply, 8 after)
   0x7FF -> Read-back page acknowledgement (Bootloader - DLC:4)
 =============================================================================
@@ -2175,7 +2186,7 @@ Machine-readable specification of the CAN bus protocol of the URTC tool head: ev
 
 B. Index of identifiers
 
-[[ BEGIN GENERATED index sha256=a4f1ba8d98e25d0ba612d432ffe97a957a22dc635e92e80cc862958f9acb5455 ]]
+[[ BEGIN GENERATED index sha256=1ff6ca274fc12be25a85d74506a36c7cc56cfd989983fc641fa6309a635e66ef ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 | ID | Name | Direction | DLC | Tools | Group | Title |
@@ -2262,8 +2273,8 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 | 0x251 | THERMAL_STATUS | both ways | any / 1 | 22 | thermal | Thermal capture status (query and response) |
 | 0x252 | THERMAL_RAW_CHUNK_REQ | host to board | 1 | 22 | thermal | Request a raw pixel chunk |
 | 0x253 | THERMAL_RAW_CHUNK | board to host | 8 | 22 | thermal | Raw pixel chunk data |
-| 0x254 | THERMAL_CAL_CHUNK_REQ | host to board | 1 | 22 | thermal | Request a calibrated temperature chunk |
-| 0x255 | THERMAL_CAL_CHUNK | board to host | 8 | 22 | thermal | Calibrated temperature chunk data |
+| 0x254 | THERMAL_CAL_CHUNK_REQ | host to board | 1 2 | 22 | thermal | Request a calibrated temperature chunk |
+| 0x255 | THERMAL_CAL_CHUNK | board to host | 8 4 | 22 | thermal | Calibrated temperature chunk data |
 | 0x7E9 | VERSION_PATCH_RESPONSE | board to host | 3-8 | any | bootloader | Version patch response |
 | 0x7EA | BOOTLOADER_SELECT | host to board | 6 6 1 2 1 | any | bootloader | Address one bootloader by its serial number |
 | 0x7EB | BOOTLOADER_SELECT_RESPONSE | board to host | 2 6 6 7 | any | bootloader | Answer to the addressing of a bootloader |
@@ -2284,14 +2295,14 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 | 0x7FA | BOOTLOADER_VERSION_RESPONSE | board to host | 3 | any | bootloader | Bootloader's own version |
 | 0x7FB | QUERY_ERROR_COUNTERS | host to board | any | any | bootloader | Query the CAN error counters |
 | 0x7FC | ERROR_COUNTERS_RESPONSE | board to host | 2 | any | bootloader | CAN error counters |
-| 0x7FD | AUTHORIZE_DOWNGRADE | host to board | 4 | any | bootloader | Authorise a downgrade for the current update |
+| 0x7FD | AUTHORIZE_DOWNGRADE | host to board | 4 8 | any | bootloader | Authorise a downgrade for the current update |
 | 0x7FE | READBACK | both ways | any / 4 / 1-8 | any | bootloader | Read back the installed application |
 | 0x7FF | READBACK_PAGE_ACK | host to board | 4 | any | bootloader | Read-back page acknowledgement |
 [[ END GENERATED index ]]
 
 C. Field layouts and examples
 
-[[ BEGIN GENERATED layouts sha256=2302daa578dab60e2abecbc8e2804dd21e664297b54d67810582d98651d5ae60 ]]
+[[ BEGIN GENERATED layouts sha256=2a625f7cfec38929cc4d3480684382c54490ea7198d9a05d25170ee6127c7991 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 ### 0x095 IMPACT_EVENT - Impact register (touch probe, maximum priority)
@@ -3678,6 +3689,15 @@ request, DLC 1
 
 Example chunk 0: data 00 (chunk=0)
 
+request (check), DLC 2: Asks for the index and CRC of a chunk instead of its data. A firmware that predates it ignores the second byte and sends the four data frames.
+
+| Byte | Width | Type | Field | Values | Note |
+|---|---|---|---|---|---|
+| 0 | 1 | u8 | chunk | 0..47 |  |
+| 1 | 1 | u8 | check | 1..1 |  |
+
+Example check of chunk 5: data 0501 (chunk=5, check=1)
+
 ### 0x255 THERMAL_CAL_CHUNK - Calibrated temperature chunk data
 
 board to host; handled by the application; tools: 22.
@@ -3689,6 +3709,16 @@ response, DLC 8: Four frames of eight bytes make 32 bytes: 16 pixels of int16 in
 | 0 | 8 | bytes | data |  |  |
 
 Example 2550 and 2600 centi-degrees: data 09F60A2809F60A28 (data=09F60A2809F60A28)
+
+response (check), DLC 4: Answer to a check request: CRC-16/CCITT-FALSE (polynomial 0x1021, start 0xFFFF) over the chunk index byte followed by the 32 data bytes of that chunk, big-endian.
+
+| Byte | Width | Type | Field | Values | Note |
+|---|---|---|---|---|---|
+| 0 | 1 | u8 | chunk | 0..47 |  |
+| 1 | 1 | u8 | format | 1..1 |  |
+| 2 | 2 | u16 | crc |  |  |
+
+Example check of chunk 5: data 05011234 (chunk=5, format=1, crc=4660)
 
 ### 0x7E9 VERSION_PATCH_RESPONSE - Version patch response
 
@@ -4056,7 +4086,7 @@ Example clean bus: data 0000 (tec=0, rec=0)
 
 host to board; handled by the bootloader; tools: any; needs the magic payload authorize_downgrade.
 
-request, DLC 4
+request, DLC 4: Only a bootloader that does not announce the flag SIGNED_DOWNGRADE of 0x7E9 takes these four fixed bytes; a later one ignores them.
 
 | Byte | Width | Type | Field | Values | Note |
 |---|---|---|---|---|---|
@@ -4064,7 +4094,18 @@ request, DLC 4
 
 Example authorise: data D09E12AD (magic=D09E12AD)
 
-Note: One-shot: reset at every 0x7F1 and consumed by the anti-rollback check of the next 0x7F4. The image must still be validly signed.
+request (order_chunk), DLC 8: Eleven frames carry the 76-byte signed order (target serial or 0, key id, Ed25519 signature); the last byte of the eleventh is zero. See urtc_downgrade_order.h.
+
+| Byte | Width | Type | Field | Values | Note |
+|---|---|---|---|---|---|
+| 0 | 1 | u8 | index | 0..10 |  |
+| 1 | 7 | bytes | part |  |  |
+
+Example first frame, any board: data 0000000000112233 (index=0, part=00000000112233)
+
+Note: A bootloader that announces SIGNED_DOWNGRADE takes only a signed order: 11 frames with an index, sent after 0x7F1 and before 0x7F4. The signature covers the hardware id, the SHA-256 of the image, the target serial (0: any board) and the key id, with a key the bootloader trusts.
+Note: An earlier bootloader takes the four fixed bytes and ignores the frames of the order, so a host that does not know which one answers may send both.
+Note: One-shot: reset at every 0x7F1 and consumed by the anti-rollback check of the next 0x7F4. The image must still be validly signed, and the signed rollback counter is never lowered.
 Note: Answered only in a bootloader session that the application started by accepting 0x7F0, or when no valid application is installed (a recovery); in any other session the frame is ignored. A build option switches the restriction off.
 
 ### 0x7FE READBACK - Read back the installed application
@@ -4145,7 +4186,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 
 E. Enumerations
 
-[[ BEGIN GENERATED enums sha256=042b8d29270e9e0ed9a353f1a30e53a63d48cc6622a6eab07056f9686be9c44d ]]
+[[ BEGIN GENERATED enums sha256=10af11adab97832ee7fe8f94f2a86cdd9d062f7554d2fc524cf07a7c0121247a ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 tool - Tool profile (prefix TOOL_, value)
@@ -4326,6 +4367,7 @@ version_flags - Flags of the version patch frame (prefix VERSION_FLAG_, flags)
 | Value | Name | Title |
 |---|---|---|
 | 0x01 | END_UPDATE_PATCH | This bootloader reads the patch from the minor field of the end-of-update frame |
+| 0x02 | SIGNED_DOWNGRADE | This bootloader allows an older version only with a signed order on 0x7FD |
 
 impact_event - Impact register (prefix IMPACT_, value)
 

@@ -166,7 +166,17 @@ Rollback. The counter is signed; the bootloader keeps a floor in its metadata
 (and a floor compiled in, URTC_TRUST_MIN_COUNTER, from the public file) and
 refuses an image whose counter is below it (reason 0x05). After a good install
 the floor is the counter of the image. Nothing overrides the counter, not even
-the authorised downgrade of 0x7FD, which lifts only the version ordering.
+the signed downgrade order of 0x7FD, which lifts only the version ordering.
+
+Downgrade order. To go back to an older version the bootloader asks for an
+order signed with a key of its table: python tools/sign_downgrade_order.py
+<image>.bin (it reads the image-signing seed as the release does, or
+--flavour dev for a bench bootloader) writes <image>.bin.downgrade next to the
+image, and the flasher sends it when the downgrade is allowed. The order names
+the SHA-256 of that image and, with --serial, one board. The older image still
+needs its record with a counter that is not below the floor. A board whose
+bootloader predates the order keeps taking the fixed bytes of 0x7FD until its
+bootloader is written again over SWD; the flasher tells the two apart.
 
 The compiled floor is what still holds when the metadata is lost (both pages
 unreadable, or a bootloader written again over SWD). The official builds take it
@@ -216,15 +226,18 @@ set), signed with the current key, that names the new current key, a window
 which the previous key still verifies, the time of the host and a counter. The
 bootloader only verifies; it does not answer the command. 0x7EA operation 05
 returns the state (number of keys, flags, seconds left) on 0x7EB and the valid
-ids on 0x7ED. The rotation is held in RAM: a reset goes back to the current key
-alone and the host sends the command again. This means the command does not
-retire a key for good: after any reset the key it replaced is the trusted one
-again, and the same recorded command is accepted once more (its counter and time
-are forgotten too). Only a bootloader written with a new table, where that key
-is marked revoked or is no longer there, retires it. Built as it ships (option at 0)
-every key of the table verifies, the command is not read and operation 05 is
-not answered. The table still bounds everything: a command can only choose
-among the keys the table holds.
+ids on 0x7ED. The command is written to the metadata pages before it takes
+effect (so this option needs URTC_BL_META_AB=1): the new current key, the
+counter and the time survive a reset or a power cut, and the same command sent
+again is refused. A cut during the write leaves the previous state, and the
+host sends the command again. The window is not kept, because the bootloader
+has no clock while it is off: after a reset only the current key verifies, even
+if the window had not ended. Writing the whole chip again, or a bootloader
+built without this option rewriting the metadata, forgets the rotation. Built as
+it ships (option at 0) every key of the table verifies, the command is not read
+and operation 05 is not answered. The table still bounds everything: a command
+can only choose among the keys the table holds, and a kept key that a new table
+no longer holds is ignored.
 
 Recovery image (golden). It is kept on the host, not on the board: there is no
 flash for a third slot. The host reinstalls it by the normal path.

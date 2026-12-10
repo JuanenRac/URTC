@@ -622,13 +622,29 @@
 254 30 invalid chunk=48 outside the range
 254 FF invalid chunk=255 outside the range
 254 - invalid length 0
-254 89C2 invalid length 2
-254 0B3EA8 invalid length 3
-254 B1473A80 invalid length 4
-254 4915B1272F invalid length 5
-254 3499A27F8919 invalid length 6
-254 B90F2847CCBE7B invalid length 7
-254 30A88C04A439B440 invalid length 8
+254 89C20B invalid length 3
+254 3EA8B147 invalid length 4
+254 3A804915B1 invalid length 5
+254 272F3499A27F invalid length 6
+254 8919B90F2847CC invalid length 7
+254 BE7B30A88C04A439 invalid length 8
+254 0501 valid example
+254 0000 valid chunk=0
+254 1700 valid chunk=23
+254 2F00 valid chunk=47
+254 3000 invalid chunk=48 outside the range
+254 FF00 invalid chunk=255 outside the range
+254 0001 valid check=1
+254 0000 invalid check=0 outside the range
+254 0002 invalid check=2 outside the range
+254 00FF invalid check=255 outside the range
+254 - invalid length 0
+254 B4408A invalid length 3
+254 CF2EF3D6 invalid length 4
+254 C99A709A44 invalid length 5
+254 1B38597B6EDE invalid length 6
+254 8C0A808A86F240 invalid length 7
+254 CE35BF23B90F9DE4 invalid length 8
 7EA 010000000000 valid example
 7EA 000000000000 valid nbits=0
 7EA 001000000000 valid nbits=16
@@ -639,11 +655,11 @@
 7EA 000000000001 valid prefix=1
 7EA 0000FFFFFFFF valid prefix=4294967295
 7EA - invalid length 0
-7EA 8ACF2E invalid length 3
-7EA F3D6C99A invalid length 4
-7EA 709A441B38 invalid length 5
-7EA 597B6EDE8C0A80 invalid length 7
-7EA 8A86F240CE35BF23 invalid length 8
+7EA 434F26 invalid length 3
+7EA 486EF7AB invalid length 4
+7EA BA95514FC3 invalid length 5
+7EA E1CF3C4A8A9704 invalid length 7
+7EA 0443C233EB0FDDD8 invalid length 8
 7EA 020102030407 valid example
 7EA 000000000000 valid serial=0
 7EA 000000000100 valid serial=1
@@ -652,18 +668,18 @@
 7EA 000000000001 valid seq=1
 7EA 0000000000FF valid seq=255
 7EA - invalid length 0
-7EA B90F9D invalid length 3
-7EA E4434F26 invalid length 4
-7EA 486EF7ABBA invalid length 5
-7EA 95514FC3E1CF3C invalid length 7
-7EA 4A8A97040443C233 invalid length 8
+7EA 8DBDD1 invalid length 3
+7EA CFEC1B32 invalid length 4
+7EA F113001538 invalid length 5
+7EA 47B68AB6F27D7A invalid length 7
+7EA 36B7513B14A0D8B1 invalid length 8
 7EA 03 valid example
 7EA - invalid length 0
-7EA EB0FDD invalid length 3
-7EA D88DBDD1 invalid length 4
-7EA CFEC1B32F1 invalid length 5
-7EA 1300153847B68A invalid length 7
-7EA B6F27D7A36B7513B invalid length 8
+7EA 811CDE invalid length 3
+7EA D4C0B796 invalid length 4
+7EA AEE179491C invalid length 5
+7EA AE3A58F9AE3E0B invalid length 7
+7EA F56BC459CB74337F invalid length 8
 7EA 0401 valid example
 7EA 0000 valid part=0
 7EA 0001 valid part=1
@@ -671,18 +687,18 @@
 7EA 0003 invalid part=3 outside the range
 7EA 00FF invalid part=255 outside the range
 7EA - invalid length 0
-7EA 14A0D8 invalid length 3
-7EA B1811CDE invalid length 4
-7EA D4C0B796AE invalid length 5
-7EA E179491CAE3A58 invalid length 7
-7EA F9AE3E0BF56BC459 invalid length 8
+7EA ABA87D invalid length 3
+7EA ECF1BDFC invalid length 4
+7EA 63DDE1CC3D invalid length 5
+7EA F988404C06C0D4 invalid length 7
+7EA 370D265DEAC1934F invalid length 8
 7EA 05 valid example
 7EA - invalid length 0
-7EA CB7433 invalid length 3
-7EA 7FABA87D invalid length 4
-7EA ECF1BDFC63 invalid length 5
-7EA DDE1CC3DF98840 invalid length 7
-7EA 4C06C0D4370D265D invalid length 8
+7EA 4E3682 invalid length 3
+7EA 09EDCB74 invalid length 4
+7EA C8027FD851 invalid length 5
+7EA 5BAF7A265259C0 invalid length 7
+7EA 0B6FDA781461277E invalid length 8
 7EC 0000000000000000 valid example
 7EC 0000000000000000 valid index=0
 7EC 0500000000000000 valid index=5
@@ -690,13 +706,13 @@
 7EC 0B00000000000000 invalid index=11 outside the range
 7EC FF00000000000000 invalid index=255 outside the range
 7EC - invalid length 0
-7EC EA invalid length 1
-7EC C193 invalid length 2
-7EC 4F4E36 invalid length 3
-7EC 8209EDCB invalid length 4
-7EC 74C8027FD8 invalid length 5
-7EC 515BAF7A2652 invalid length 6
-7EC 59C00B6FDA7814 invalid length 7
+7EC CB invalid length 1
+7EC EE3C invalid length 2
+7EC 18C62D invalid length 3
+7EC 30F5177A invalid length 4
+7EC 060A9FEE8E invalid length 5
+7EC D45544A2E5D5 invalid length 6
+7EC 55CAC766FD8EB8 invalid length 7
 7EE 0000000000000000 valid example
 7EE 0000000000000000 valid index=0
 7EE 0500000000000000 valid index=5
@@ -704,22 +720,22 @@
 7EE 0C00000000000000 invalid index=12 outside the range
 7EE FF00000000000000 invalid index=255 outside the range
 7EE - invalid length 0
-7EE 61 invalid length 1
-7EE 277E invalid length 2
-7EE CBEE3C invalid length 3
-7EE 18C62D30 invalid length 4
-7EE F5177A060A invalid length 5
-7EE 9FEE8ED45544 invalid length 6
-7EE A2E5D555CAC766 invalid length 7
+7EE 4D invalid length 1
+7EE 848F invalid length 2
+7EE 592AB8 invalid length 3
+7EE AC498482 invalid length 4
+7EE 81B2C48EEF invalid length 5
+7EE 064C42817364 invalid length 6
+7EE 2465DB7A47EBC8 invalid length 7
 7F0 B0071D5A valid example
 7F0 - invalid length 0
-7F0 FD invalid length 1
-7F0 8EB8 invalid length 2
-7F0 4D848F invalid length 3
-7F0 592AB8AC49 invalid length 5
-7F0 848281B2C48E invalid length 6
-7F0 EF064C42817364 invalid length 7
-7F0 2465DB7A47EBC864 invalid length 8
+7F0 64 invalid length 1
+7F0 2A27 invalid length 2
+7F0 4E1D0F invalid length 3
+7F0 CFC3D54642 invalid length 5
+7F0 257BC3479267 invalid length 6
+7F0 CBB65B739849B2 invalid length 7
+7F0 FB952D996AED0B94 invalid length 8
 7F1 000004000303CC01 valid example
 7F1 0000000000000000 valid total_size=0
 7F1 0000000100000000 valid total_size=1
@@ -728,13 +744,13 @@
 7F1 0000000000000001 valid hardware_id=1
 7F1 00000000FFFFFFFF valid hardware_id=4294967295
 7F1 - invalid length 0
-7F1 2A invalid length 1
-7F1 274E invalid length 2
-7F1 1D0FCF invalid length 3
-7F1 C3D54642 invalid length 4
-7F1 257BC34792 invalid length 5
-7F1 67CBB65B7398 invalid length 6
-7F1 49B2FB952D996A invalid length 7
+7F1 34 invalid length 1
+7F1 BEE3 invalid length 2
+7F1 821D1A invalid length 3
+7F1 A1514334 invalid length 4
+7F1 39DE7D6ACB invalid length 5
+7F1 3E6CC4448201 invalid length 6
+7F1 3D67C1F6768913 invalid length 7
 7F2 0102030405060708 valid example
 7F2 - invalid length 0
 7F4 DEADBEEF00000003 valid example
@@ -749,59 +765,65 @@
 7F4 0000000000000001 valid version_minor_field=1
 7F4 000000000000FFFF valid version_minor_field=65535
 7F4 - invalid length 0
-7F4 ED invalid length 1
-7F4 0B94 invalid length 2
-7F4 34BEE3 invalid length 3
-7F4 821D1AA1 invalid length 4
-7F4 51433439DE invalid length 5
-7F4 7D6ACB3E6CC4 invalid length 6
-7F4 4482013D67C1F6 invalid length 7
+7F4 55 invalid length 1
+7F4 77D2 invalid length 2
+7F4 8CD7CC invalid length 3
+7F4 8BFC3242 invalid length 4
+7F4 5F08E816FA invalid length 5
+7F4 6DC9AC7C3027 invalid length 6
+7F4 15D8E2605861C5 invalid length 7
 7F7 0001020304050607 valid example
 7F7 - invalid length 0
-7F7 76 invalid length 1
-7F7 8913 invalid length 2
-7F7 5577D2 invalid length 3
-7F7 8CD7CC8B invalid length 4
-7F7 FC32425F08 invalid length 5
-7F7 E816FA6DC9AC invalid length 6
-7F7 7C302715D8E260 invalid length 7
+7F7 B8 invalid length 1
+7F7 6477 invalid length 2
+7F7 B821AE invalid length 3
+7F7 1AEA165A invalid length 4
+7F7 4B92F01621 invalid length 5
+7F7 CA2FCC9AC989 invalid length 6
+7F7 B4F019F408DA9B invalid length 7
 7F8 - valid example
 7FB - valid example
 7FD D09E12AD valid example
 7FD - invalid length 0
-7FD 58 invalid length 1
-7FD 61C5 invalid length 2
-7FD B86477 invalid length 3
-7FD B821AE1AEA invalid length 5
-7FD 165A4B92F016 invalid length 6
-7FD 21CA2FCC9AC989 invalid length 7
-7FD B4F019F408DA9BA2 invalid length 8
+7FD A2 invalid length 1
+7FD 4C8E invalid length 2
+7FD 21B8D4 invalid length 3
+7FD C80C3A1207 invalid length 5
+7FD 33AAACBC11BD invalid length 6
+7FD 25F82AE4AB0152 invalid length 7
+7FD 0000000000112233 valid example
+7FD 0000000000000000 valid index=0
+7FD 0500000000000000 valid index=5
+7FD 0A00000000000000 valid index=10
+7FD 0B00000000000000 invalid index=11 outside the range
+7FD FF00000000000000 invalid index=255 outside the range
+7FD - invalid length 0
+7FD A6 invalid length 1
+7FD B86D invalid length 2
+7FD 4A4B37 invalid length 3
+7FD CEA2D7B8AE invalid length 5
+7FD 85BC13207E87 invalid length 6
+7FD CB912A265788D3 invalid length 7
 7FE - valid example
 7FF 00000000 valid example
 7FF 00000000 valid page_index=0
 7FF 00000001 valid page_index=1
 7FF FFFFFFFF valid page_index=4294967295
 7FF - invalid length 0
-7FF 4C invalid length 1
-7FF 8E21 invalid length 2
-7FF B8D4C8 invalid length 3
-7FF 0C3A120733 invalid length 5
-7FF AAACBC11BD25 invalid length 6
-7FF F82AE4AB0152A6 invalid length 7
-7FF B86D4A4B37CEA2D7 invalid length 8
-576 BC13207E random
-43F 912A265788D3 random
-1D0 86786B328DF5189A random
-343 26A1AD974412E2BA random
-098 - random
-6AE 14D9 random
-1AA 3A423E random
-755 1CB8E9 random
-215 0407FA random
-1B9 1404752B5811666B random
-1B2 BEA6C825635C60 random
-1F0 F2BA0BF90A35 random
-7FF AFAD25D763FD random
+7FF 2A invalid length 1
+7FF 4090 invalid length 2
+7FF 86786B invalid length 3
+7FF 328DF5189A invalid length 5
+7FF 6826A1AD9744 invalid length 6
+7FF 12E2BA130EA1D5 invalid length 7
+7FF 5314D95E65773A42 invalid length 8
+1F5 EA641CB8 random
+55B 700407FA10 random
+7FB - random
+173 5811666BE2937CFB random
+211 25635C6098DA random
+216 - random
+182 AFAD25D763FD random
 7A4 F154899ACA8482 random
 132 EAB676E36BF3AB random
 1A2 DF1B38B60482 random
@@ -1189,9 +1211,15 @@
 1BA C9EB17DA81F94C random
 1AC 3E38A449F0E5 random
 278 4F1F60CCAB84F9 random
+241 6D random
+7FF CF957E99DD random
+242 8E3DBE1193 random
+182 0884AB38 random
+251 8FBE49FC random
+219 A003EE7845A04C random
 000 - random edge identifier
-000 94 random edge identifier
-000 12DF296D0DA3CF95 random edge identifier
+000 68 random edge identifier
+000 F85790B0706A1FE8 random edge identifier
 7FF - random edge identifier
-7FF 7E random edge identifier
-7FF 99DDB3E2A68E3DBE random edge identifier
+7FF 8D random edge identifier
+7FF EDECF0BADAD82273 random edge identifier

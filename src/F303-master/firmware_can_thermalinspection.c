@@ -39,6 +39,10 @@
 // established: 4 frames of 8 bytes, concatenated in the order
 // received). Applies identically across every path above - only where
 // the 32 bytes actually come from differs.
+//
+// The four frames carry no index, so a host cannot tell a repeated or a late frame from the right one. For the calibrated image it can ask afterwards for the
+// check of a chunk: 0x254 with two bytes (chunk, 1) is answered by one frame of four bytes on 0x255 (chunk, 1, CRC-16/CCITT-FALSE of the chunk index and
+// the 32 bytes, high byte first). The chunk is read again to compute it, from the same capture. A request of one byte is answered as always.
 // =============================================================================
 #include "firmware_common.h"
 #include "firmware_can_thermalinspection.h"
@@ -65,6 +69,45 @@ static void SendChunkFrames(uint32_t id, const uint8_t *data32) {
         uint32_t mb;
         HAL_CAN_AddTxMessage(&hcan, &txH, (uint8_t*)&data32[frame * 8], &mb);
     }
+}
+
+#define THERMAL_CHECK_FORMAT 1u
+
+static uint16_t Crc16Step(uint16_t crc, uint8_t byte) {
+    crc ^= (uint16_t)((uint16_t)byte << 8);
+    for (uint8_t bit = 0; bit < 8; bit++) crc = (uint16_t)((crc & 0x8000u) ? ((uint16_t)(crc << 1) ^ 0x1021u) : (uint16_t)(crc << 1));
+    return crc;
+}
+
+static void SendChunkCheck(uint8_t index, const uint8_t *data32) {
+    if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan) == 0) return;
+    uint16_t crc = Crc16Step(0xFFFFu, index);
+    for (uint8_t i = 0; i < 32; i++) crc = Crc16Step(crc, data32[i]);
+    uint8_t data[4] = { index, THERMAL_CHECK_FORMAT, (uint8_t)(crc >> 8), (uint8_t)crc };
+    CAN_TxHeaderTypeDef txH;
+    txH.StdId = URTC_CAN_ID_THERMAL_CAL_CHUNK;
+    txH.IDE = CAN_ID_STD;
+    txH.RTR = CAN_RTR_DATA;
+    txH.DLC = 4;
+    txH.TransmitGlobalTime = DISABLE;
+    uint32_t mb;
+    HAL_CAN_AddTxMessage(&hcan, &txH, data, &mb);
+}
+
+// The 32 bytes of a calibrated chunk from whichever sensor this board has; 0 when there is none to give.
+static uint8_t ReadCalibratedChunk(uint8_t index, uint8_t *chunk) {
+    if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90640) {
+        MLX90640_Direct_GetCalibratedChunk(index, chunk);
+    } else if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90641) {
+        MLX90641_Direct_GetCalibratedChunk(index, chunk);
+    } else if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90642) {
+        MLX90642_Direct_GetCalibratedChunk(index, chunk);
+    } else if (expansion_board_type != 6) {
+        return ExpansionI2C_AppReadRegisterWithParam(REG_APP_MLX_CALIBRATED_CHUNK, index, chunk, 32) ? 1u : 0u;
+    } else {
+        return 0;   // MLX_VARIANT_NONE: no sensor configured
+    }
+    return 1;
 }
 
 // The sensor whose capture was requested over CAN and has not finished (0: none). Set in the receive interrupt, cleared by ThermalInspection_Service when the
@@ -152,17 +195,12 @@ void Handle_CAN_ThermalInspection(void) {
 
     } else if (rxHeader.StdId == URTC_CAN_ID_THERMAL_CAL_CHUNK_REQ && rxHeader.DLC >= 1) {
         uint8_t chunk[32];
-        if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90640) {
-            MLX90640_Direct_GetCalibratedChunk(rxData[0], chunk);
-            SendChunkFrames(URTC_CAN_ID_THERMAL_CAL_CHUNK, chunk);
-        } else if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90641) {
-            MLX90641_Direct_GetCalibratedChunk(rxData[0], chunk);
-            SendChunkFrames(URTC_CAN_ID_THERMAL_CAL_CHUNK, chunk);
-        } else if (expansion_board_type == 6 && mlx_sensor_variant == MLX_VARIANT_90642) {
-            MLX90642_Direct_GetCalibratedChunk(rxData[0], chunk);
-            SendChunkFrames(URTC_CAN_ID_THERMAL_CAL_CHUNK, chunk);
-        } else if (expansion_board_type != 6 && ExpansionI2C_AppReadRegisterWithParam(REG_APP_MLX_CALIBRATED_CHUNK, rxData[0], chunk, 32)) {
-            SendChunkFrames(URTC_CAN_ID_THERMAL_CAL_CHUNK, chunk);
+        if (ReadCalibratedChunk(rxData[0], chunk)) {
+            if (rxHeader.DLC == 2 && rxData[1] == THERMAL_CHECK_FORMAT) {
+                SendChunkCheck(rxData[0], chunk);
+            } else {
+                SendChunkFrames(URTC_CAN_ID_THERMAL_CAL_CHUNK, chunk);
+            }
         }
         // expansion_board_type==6 && MLX_VARIANT_NONE: no response, same
         // reasoning as the trigger command above.

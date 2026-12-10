@@ -273,8 +273,8 @@ int main(void) {
                     HandleVersionQuery();
                 } else if (rxHeader.StdId == CAN_ID_QUERY_ERROR_COUNTERS) {
                     HandleErrorCounterQuery();
-                } else if (rxHeader.StdId == CAN_ID_AUTHORIZE_DOWNGRADE && rxHeader.DLC == 4 && unsafe_ok) {
-                    HandleAuthorizeDowngrade(rxData);
+                } else if (rxHeader.StdId == CAN_ID_AUTHORIZE_DOWNGRADE && rxHeader.DLC == 8 && unsafe_ok) {
+                    HandleDowngradeOrderChunk(rxData);
                 } else if (rxHeader.StdId == CAN_ID_READBACK && unsafe_ok) {
                     HandleReadbackStart();
                 }

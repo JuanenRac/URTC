@@ -30,9 +30,10 @@ void CAN_SendHeartbeat(uint8_t status, uint8_t progress_percent);
 // (0x7F9 + 0x7FA) - read-only, answered even during a declared error.
 void HandleVersionQuery(void);
 void HandleErrorCounterQuery(void);
-void HandleAuthorizeDowngrade(uint8_t *data);
-// 1 while the current update attempt has been authorised to install an older version (for the host tests).
-uint8_t DowngradeIsAuthorized(void);
+// CAN_ID_AUTHORIZE_DOWNGRADE (0x7FD) - one of the 11 frames (index and 7 bytes) of the signed order that lets the current update install an older version.
+void HandleDowngradeOrderChunk(const uint8_t *data);
+// 1 once the current update attempt has received a whole order; its signature is checked at the end of the update (for the host tests).
+uint8_t DowngradeOrderIsComplete(void);
 void HandleReadbackStart(void);
 
 // Checks the main slot's metadata (size/CRC32/SHA-256/HardwareID) against its

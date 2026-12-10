@@ -50,6 +50,7 @@ DEFINES: list[str] = ["-DURTC_TRUST_DEV"]   # the bench table: its key's seed is
 # the identifiers of the update exchange (docs/CANBUS.TXT, src/F303-master/boot/bootloader_common.h)
 START, DATA, PAGE_ACK, END, STATUS, HEARTBEAT, SIG_CHUNK, KEY_ID = 0x7F1, 0x7F2, 0x7F3, 0x7F4, 0x7F5, 0x7F6, 0x7EC, 0x7ED
 QUERY_VERSION, VERSION_RESPONSE = 0x7F8, 0x7F9
+AUTHORIZE_DOWNGRADE = 0x7FD
 HARDWARE_ID = 0x0303CC01
 APP_MAX_SIZE = 112 * 1024
 STATUS_LISTENING, STATUS_ERASING, STATUS_RECEIVING, STATUS_VERIFY_OK, STATUS_VERIFY_FAIL, STATUS_VERIFYING, STATUS_COPYING = 1, 2, 3, 4, 5, 6, 7
@@ -137,6 +138,12 @@ class Twin:
     def send(self, can_id: int, data: bytes = b"") -> None:
         assert self.process.stdin is not None
         self.process.stdin.write((slcan(can_id, data) + "\n").encode("ascii"))
+        self.process.stdin.flush()
+
+    def ask_for_bootloader(self) -> None:
+        """Leave the mark of the application that accepted 0x7F0: the session after the next reset takes the downgrade order."""
+        assert self.process.stdin is not None
+        self.process.stdin.write(b"M\n")
         self.process.stdin.flush()
 
     def wait(self, milliseconds: int) -> None:
@@ -242,6 +249,49 @@ def verify_failure(statuses: list[Frame]) -> int | None:
     return None
 
 
+def downgrade_order(name: str) -> bytes:
+    """A signed downgrade order of tests/boot_sig_cases.json."""
+    for case in json.loads(CASES_FILE.read_text(encoding="utf-8"))["downgrade"]:
+        if case["name"] == name:
+            return bytes.fromhex(case["order"])
+    raise KeyError(f"no downgrade order {name}")
+
+
+def downgrade_checks(prefix: list[str]) -> list[str]:
+    """An older version over a newer one: refused alone and with the fixed bytes of the earlier bootloaders, installed with the signed order."""
+    problems: list[str] = []
+    newer, older = test_image(3000), test_image(1500)
+    with Twin(prefix) as twin:
+        twin.take(STATUS, 4.0)
+        twin.start_update(len(newer))
+        twin.send_signature(signed_record(3000, 0, minor_field(5, 1), 5))
+        twin.send_data(newer)
+        twin.ask_for_bootloader()
+        twin.end_update(crc32(newer), 0, 5, 1)
+        if twin.event(5.0) != "X":
+            return ["the newer version did not install before the downgrade checks"]
+
+        def attempt(authorisation: list[bytes]) -> list[Frame]:
+            twin.start_update(len(older))
+            for frame in authorisation:
+                twin.send(AUTHORIZE_DOWNGRADE, frame)
+            twin.send_signature(signed_record(1500, 0, minor_field(4, 3), 7))
+            twin.send_data(older)
+            return twin.end_update(crc32(older), 0, 4, 3)
+
+        reason = verify_failure(attempt([]))
+        if reason != FAIL_ROLLBACK:
+            problems.append(f"an older version with no authorisation gave reason {reason}, expected {FAIL_ROLLBACK}")
+        reason = verify_failure(attempt([bytes.fromhex("D09E12AD")]))
+        if reason != FAIL_ROLLBACK:
+            problems.append(f"the fixed bytes of the earlier bootloaders gave reason {reason}, expected {FAIL_ROLLBACK}")
+        order = downgrade_order("any_1500") + bytes(1)
+        statuses = attempt([bytes([i]) + order[i * 7:(i + 1) * 7] for i in range(11)])
+        if [f[1][0] for f in statuses if f[1]][-1:] != [STATUS_VERIFY_OK]:
+            problems.append(f"an older version with its signed order did not install: {statuses}")
+    return problems
+
+
 def run_checks(prefix: list[str]) -> list[str]:
     """A signed update, refused ones and a stalled transfer through the real bootloader; returns the problems found."""
     problems: list[str] = []
@@ -332,7 +382,7 @@ def run_checks(prefix: list[str]) -> list[str]:
             frame = twin.take(STATUS, 2.0)
         if frame is None:
             problems.append("ten seconds of silence in the middle of a transfer did not take the bootloader back to listening")
-    return problems
+    return problems + downgrade_checks(prefix)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -33,4 +33,11 @@ void VersionCompat_Read(uint32_t *mode, uint32_t *counter);
 uint8_t VersionCompat_Store(uint32_t mode, uint32_t counter);
 #endif
 
+#if URTC_BL_ROTATION_COMMAND
+// The rotation of the signing key kept in the metadata pages (urtc_rotation_annex.h): 1 and its fields, or 0 when none is stored.
+uint8_t RotationState_Read(uint8_t key_id[8], uint32_t *counter, uint32_t *host_time);
+// Stores it; 1 when the new page reads back valid. On failure, a power cut included, the previous state stays in force.
+uint8_t RotationState_Store(const uint8_t key_id[8], uint32_t counter, uint32_t host_time);
+#endif
+
 #endif // BOOTLOADER_FLASH_H

@@ -75,6 +75,23 @@ def rotation_specs() -> list[tuple[str, str, str, str | None, int, int, int]]:
     ]
 
 
+# The serial of the head of the host tests whose unique ID is these three words (an order may name it).
+TEST_UID = (0x11223344, 0x55667788, 0x99AABBCC)
+
+
+def downgrade_specs(serial: int) -> list[tuple[str, str, int, int, int]]:
+    """(name, signer, hardware id, size of the test image, target serial): signed downgrade orders for the bootloader host tests."""
+    return [
+        ("any_1500", "dev", THIS_HW, 1500, 0),
+        ("other_key_1500", "other", THIS_HW, 1500, 0),
+        ("third_key_1500", "third", THIS_HW, 1500, 0),
+        ("for_another_image", "dev", THIS_HW, 1000, 0),
+        ("for_the_slave", "dev", SLAVE_HW, 1500, 0),
+        ("for_this_head", "dev", THIS_HW, 1500, serial),
+        ("for_another_head", "dev", THIS_HW, 1500, serial ^ 1),
+    ]
+
+
 def test_image(size: int) -> bytes:
     return bytes((i * 13 + 5) & 0xFF for i in range(size))
 
@@ -110,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
         print("URTC-COMMON is not next to this repository: nothing was done", file=sys.stderr)
         return 2
     sys.path.insert(0, str(COMMON))
-    from urtc_common import ed25519, image_auth as ia, key_rotation_command as krc  # noqa: PLC0415
+    from urtc_common import bl_select, downgrade_order as dg, ed25519, image_auth as ia, key_rotation_command as krc  # noqa: PLC0415
 
     seeds = {"dev": DEV_SEED, "other": OTHER_SEED, "third": THIRD_SEED}
     cases = []
@@ -130,6 +147,12 @@ def main(argv: list[str] | None = None) -> int:
     for name, signer, new_current, previous, window_s, host_time, counter in rotation_specs():
         record = krc.sign(seeds[signer], ids[new_current], ids[previous] if previous else None, window_s, host_time, counter)
         rotations.append({"name": name, "record": record.hex()})
+    downgrades = []
+    for name, signer, hardware_id, size, target in downgrade_specs(bl_select.serial_from_uid(*TEST_UID)):
+        digest = hashlib.sha256(test_image(size)).digest()
+        order = dg.make_order(seeds[signer], hardware_id, digest, target)
+        assert dg.allows(order, hardware_id, target, digest, [ed25519.public_key(seeds[signer])]), "self check"
+        downgrades.append({"name": name, "order": order.hex()})
     sealed_image = sealed_main_image()
     sealed_crc = zlib.crc32(sealed_image) & 0xFFFFFFFF
     sealed_minor = pack(SEALED_VERSION[1], SEALED_VERSION[2])
@@ -139,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     assert ed25519.verify(ed25519.public_key(seeds["dev"]), ia.message(sealed_head, sealed_digest, SEALED_COUNTER, sealed_record[:8]), sealed_record[12:]), "self check"
     sealed = [{"name": "main_sealed", "size": len(sealed_image), "hardware_id": THIS_HW, "major": SEALED_VERSION[0], "minor_field": sealed_minor,
                "counter": SEALED_COUNTER, "key": "dev", "crc32": sealed_crc, "image": sealed_image.hex(), "record": sealed_record.hex()}]
-    document = {"about": "Throwaway test keys only; see tools/make_boot_sig_cases.py", "public": publics, "cases": cases, "rotation": rotations, "sealed": sealed}
+    document = {"about": "Throwaway test keys only; see tools/make_boot_sig_cases.py", "public": publics, "cases": cases, "rotation": rotations, "downgrade": downgrades, "sealed": sealed}
     text_json = json.dumps(document, indent=1) + "\n"
 
     def arr(hexs: str) -> str:
@@ -175,7 +198,12 @@ def main(argv: list[str] | None = None) -> int:
               "typedef struct {", "    const char *name;", "    uint8_t record[100];", "} BootRotationCase;", "", "static const BootRotationCase BOOT_ROTATION_CASES[] = {"]
     for r in rotations:
         lines.append(f"    {{\"{r['name']}\", {{{arr(r['record'])}}}}},")
-    lines += ["};", f"#define BOOT_ROTATION_CASE_COUNT {len(rotations)}u", "", "#endif", ""]
+    lines += ["};", f"#define BOOT_ROTATION_CASE_COUNT {len(rotations)}u", "",
+              "// Signed downgrade orders (76 bytes each); see downgrade_specs() in tools/make_boot_sig_cases.py.",
+              "typedef struct {", "    const char *name;", "    uint8_t order[76];", "} BootDowngradeCase;", "", "static const BootDowngradeCase BOOT_DOWNGRADE_CASES[] = {"]
+    for d in downgrades:
+        lines.append(f"    {{\"{d['name']}\", {{{arr(d['order'])}}}}},")
+    lines += ["};", f"#define BOOT_DOWNGRADE_CASE_COUNT {len(downgrades)}u", "", "#endif", ""]
     text_h = "\n".join(lines)
     if args.check:
         stale = [p.name for p, t in ((OUT_JSON, text_json), (OUT_H, text_h)) if not p.is_file() or p.read_text(encoding="utf-8") != t]

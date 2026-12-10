@@ -240,6 +240,71 @@ static void expect_chunk(int *failures, uint32_t answer_id, uint8_t first_byte, 
     TEST_ASSERT(ok, what);
 }
 
+// CRC-16/CCITT-FALSE, written apart from the one under test.
+static uint16_t reference_crc16(const uint8_t *data, int length)
+{
+    uint32_t crc = 0xFFFF;
+    for (int i = 0; i < length; i++)
+        for (int bit = 7; bit >= 0; bit--) {
+            const uint32_t top = ((crc >> 15) ^ ((uint32_t)data[i] >> bit)) & 1u;
+            crc = (crc << 1) & 0xFFFFu;
+            if (top) crc ^= 0x1021u;
+        }
+    return (uint16_t)crc;
+}
+
+static void expect_check(int *failures, uint8_t index, uint8_t first_byte, const char *what)
+{
+    uint8_t covered[33];
+    covered[0] = index;
+    for (int b = 0; b < 32; b++) covered[1 + b] = (uint8_t)(first_byte + b);
+    const uint16_t crc = reference_crc16(covered, 33);
+    TEST_ASSERT(fake_tx_count == 1 && fake_tx[0].id == 0x255 && fake_tx[0].dlc == 4 && fake_tx[0].data[0] == index && fake_tx[0].data[1] == 1 &&
+                fake_tx[0].data[2] == (uint8_t)(crc >> 8) && fake_tx[0].data[3] == (uint8_t)crc, what);
+}
+
+static void inspection_checks(int *failures)
+{
+    TEST_ASSERT(reference_crc16((const uint8_t *)"123456789", 9) == 0x29B1, "the reference CRC is CRC-16/CCITT-FALSE");
+    static const uint8_t variants[3] = { MLX_VARIANT_90640, MLX_VARIANT_90641, MLX_VARIANT_90642 };
+    for (int s = 0; s < 3; s++) {
+        world();
+        expansion_board_type = 6;
+        mlx_sensor_variant = variants[s];
+        rx(0x254, 2, 9);
+        rxData[1] = 1;
+        Handle_CAN_ThermalInspection();
+        expect_check(failures, 9, (uint8_t)(0x80 + 0x10 * s), "a check request is answered with the chunk index and the CRC of that chunk");
+    }
+    world();
+    rx(0x254, 2, 6);
+    rxData[1] = 1;
+    Handle_CAN_ThermalInspection();
+    expect_check(failures, 6, 0xC0, "the check of a chunk that comes from the expansion board");
+    world();
+    rx(0x254, 2, 6);
+    Handle_CAN_ThermalInspection();
+    expect_chunk(failures, 0x255, 0xC0, "a second byte that is not 1 asks for the data, as before");
+    world();
+    rx(0x254, 8, 6);
+    rxData[1] = 1;
+    Handle_CAN_ThermalInspection();
+    expect_chunk(failures, 0x255, 0xC0, "a padded request of eight bytes asks for the data, as before");
+    world();
+    i2c_read_ok = 0;
+    rx(0x254, 2, 6);
+    rxData[1] = 1;
+    Handle_CAN_ThermalInspection();
+    TEST_ASSERT(fake_tx_count == 0, "no check when the chunk cannot be read");
+    world();
+    expansion_board_type = 6;
+    mlx_sensor_variant = MLX_VARIANT_NONE;
+    rx(0x254, 2, 6);
+    rxData[1] = 1;
+    Handle_CAN_ThermalInspection();
+    TEST_ASSERT(fake_tx_count == 0, "no check when there is no sensor");
+}
+
 static void inspection_chunks(int *failures)
 {
     static const uint8_t variants[3] = { MLX_VARIANT_90640, MLX_VARIANT_90641, MLX_VARIANT_90642 };
@@ -382,6 +447,7 @@ int main(void)
     inspection_trigger(failures);
     inspection_status(failures);
     inspection_chunks(failures);
+    inspection_checks(failures);
     statistics(failures);
     if (fails == 0) {
         printf("  OK   all sensor, thermal inspection and thermal statistics host tests passed\n");

@@ -6,9 +6,9 @@
 #include "stm32f3xx_hal.h"
 #include <string.h>
 #include "bootloader_common.h"
-#if URTC_BL_VERSION_COMPAT_COMMAND
-// With the stored version rule built in, this file is optimised for size: the 28 KB of the bootloader have no room for it otherwise. The signature and hash
-// files keep their optimisation, so the time of a verification does not change. As shipped (switch off) nothing here changes.
+#if URTC_BL_VERSION_COMPAT_COMMAND || URTC_BL_ROTATION_COMMAND
+// With the stored version rule or the key rotation built in, this file is optimised for size: the 28 KB of the bootloader have no room for it otherwise. The
+// signature and hash files keep their optimisation, so the time of a verification does not change. As shipped (switches off) nothing here changes.
 #pragma GCC optimize ("Os")
 #endif
 #include "bootloader_flash.h"
@@ -22,9 +22,9 @@
 #ifndef URTC_BL_META_AB
 #define URTC_BL_META_AB 0
 #endif
-#if URTC_BL_VERSION_COMPAT_COMMAND
-static unsigned char vc_force_write = 0;   // set while a change of the setting alone is written: the state is the same, the page is not
-#define URTC_META_AB_SKIP_SAME() (!vc_force_write)
+#if URTC_BL_VERSION_COMPAT_COMMAND || URTC_BL_ROTATION_COMMAND
+static unsigned char annex_force_write = 0;   // set while a change of an annex alone is written: the state is the same, the page is not
+#define URTC_META_AB_SKIP_SAME() (!annex_force_write)
 #endif
 #if URTC_BL_META_AB
 #include "urtc_meta_ab.h"
@@ -38,6 +38,12 @@ static unsigned char vc_force_write = 0;   // set while a change of the setting 
 #error "URTC_BL_VERSION_COMPAT_COMMAND=1 needs URTC_BL_META_AB=1: the setting is kept in the two metadata pages"
 #endif
 #include "urtc_vc_annex.h"
+#endif
+#if URTC_BL_ROTATION_COMMAND
+#if !URTC_BL_META_AB
+#error "URTC_BL_ROTATION_COMMAND=1 needs URTC_BL_META_AB=1: the rotation is kept in the two metadata pages"
+#endif
+#include "urtc_rotation_annex.h"
 #endif
 
 static uint32_t crc32_table[256];
@@ -365,6 +371,12 @@ _Static_assert(8u + URTC_VC_ANNEX_PAYLOAD + 4u <= URTC_VC_ANNEX_OFFSET, "the ann
 static uint8_t vc_annex[URTC_VC_RECORD_SIZE];
 static uint8_t vc_annex_present = 0;
 #endif
+#if URTC_BL_ROTATION_COMMAND
+_Static_assert(URTC_ROT_ANNEX_PAYLOAD == URTC_META_STATE_BYTES, "the annex is read from the pages of this state");
+_Static_assert(8u + URTC_ROT_ANNEX_PAYLOAD + 4u <= URTC_ROT_ANNEX_OFFSET && 128u + 16u <= URTC_ROT_ANNEX_OFFSET, "the annex overlaps neither the record nor the other annex");
+static uint8_t rot_annex[URTC_ROT_ANNEX_SIZE];
+static uint8_t rot_annex_present = 0;
+#endif
 
 static uint8_t meta_ab_program(void *ctx, uint8_t page, uint32_t offset, const uint8_t *data, uint32_t len) {
     (void)ctx;
@@ -372,6 +384,12 @@ static uint8_t meta_ab_program(void *ctx, uint8_t page, uint32_t offset, const u
     // offset 0 is the magic, programmed last: the annex goes in just before it, so a page that has a magic has its annex whole.
     if (offset == 0u && vc_annex_present &&
         !Flash_WriteVerified((page == 0u ? METADATA_ADDR : URTC_MASTER_METADATA_B_ADDR) + URTC_VC_ANNEX_OFFSET, vc_annex, URTC_VC_RECORD_SIZE)) {
+        return 0;
+    }
+#endif
+#if URTC_BL_ROTATION_COMMAND
+    if (offset == 0u && rot_annex_present &&
+        !Flash_WriteVerified((page == 0u ? METADATA_ADDR : URTC_MASTER_METADATA_B_ADDR) + URTC_ROT_ANNEX_OFFSET, rot_annex, URTC_ROT_ANNEX_SIZE)) {
         return 0;
     }
 #endif
@@ -386,13 +404,24 @@ static void meta_ab_load(MetaAbState_t *state) {
 }
 
 // The first A/B record of a board that holds the single-page layout goes to page 1, so the old log stays readable until the new record is complete.
-static uint8_t meta_ab_store(const MetaAbState_t *state) {
+// What the record in force keeps beside the state, taken before every write so that no write loses it.
+static void meta_ab_keep_annexes(void) {
 #if URTC_BL_VERSION_COMPAT_COMMAND
     uint32_t mode, counter;
     urtc_vc_annex_load(&meta_ab_ops, &mode, &counter);
     vc_annex_present = (mode != URTC_VC_MODE_NONE) ? 1u : 0u;
     if (vc_annex_present) urtc_vc_record_pack(mode, counter, vc_annex);
 #endif
+#if URTC_BL_ROTATION_COMMAND
+    uint8_t key_id[URTC_ROT_ANNEX_KEY_ID];
+    uint32_t command_counter, host_time;
+    rot_annex_present = urtc_rot_annex_load(&meta_ab_ops, key_id, &command_counter, &host_time);
+    if (rot_annex_present) urtc_rot_record_pack(key_id, command_counter, host_time, rot_annex);
+#endif
+}
+
+static uint8_t meta_ab_store(const MetaAbState_t *state) {
+    meta_ab_keep_annexes();
     return urtc_meta_ab_store_state(&meta_ab_ops, (const uint8_t*)state);
 }
 
@@ -404,11 +433,30 @@ void VersionCompat_Read(uint32_t *mode, uint32_t *counter) {
 uint8_t VersionCompat_Store(uint32_t mode, uint32_t counter) {
     MetaAbState_t state;
     meta_ab_load(&state);
+    meta_ab_keep_annexes();
     urtc_vc_record_pack(mode, counter, vc_annex);
     vc_annex_present = 1u;
-    vc_force_write = 1u;
+    annex_force_write = 1u;
     const uint8_t done = urtc_meta_ab_store_state(&meta_ab_ops, (const uint8_t*)&state);   // the same path as every other write
-    vc_force_write = 0u;
+    annex_force_write = 0u;
+    return done;
+}
+#endif
+
+#if URTC_BL_ROTATION_COMMAND
+uint8_t RotationState_Read(uint8_t key_id[8], uint32_t *counter, uint32_t *host_time) {
+    return urtc_rot_annex_load(&meta_ab_ops, key_id, counter, host_time);
+}
+
+uint8_t RotationState_Store(const uint8_t key_id[8], uint32_t counter, uint32_t host_time) {
+    MetaAbState_t state;
+    meta_ab_load(&state);
+    meta_ab_keep_annexes();
+    urtc_rot_record_pack(key_id, counter, host_time, rot_annex);
+    rot_annex_present = 1u;
+    annex_force_write = 1u;
+    const uint8_t done = urtc_meta_ab_store_state(&meta_ab_ops, (const uint8_t*)&state);
+    annex_force_write = 0u;
     return done;
 }
 #endif

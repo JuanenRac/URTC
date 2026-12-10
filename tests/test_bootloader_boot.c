@@ -469,6 +469,15 @@ static void test_serial_record_storage(int *failures)
     boot_world();
 }
 
+// The eleven frames of a downgrade order (their content is judged at the end of an update, not here).
+static void push_downgrade_order(void)
+{
+    for (uint8_t i = 0; i < 11; i++) {
+        uint8_t frame[8] = {i, 0, 0, 0, 0, 0, 0, 0};
+        push(CAN_ID_AUTHORIZE_DOWNGRADE, 8, 0, 0, frame);
+    }
+}
+
 static void test_unsafe_commands(int *failures)
 {
     // the decision itself
@@ -480,7 +489,6 @@ static void test_unsafe_commands(int *failures)
     TEST_ASSERT(URTC_BOOT_RESTRICT_UNSAFE_COMMANDS == 1, "the restriction is on by default");
 
     uint8_t zero[8] = {0};
-    uint8_t magic[8] = {0xD0, 0x9E, 0x12, 0xAD, 0, 0, 0, 0};
     uint8_t start[8] = {0, 0, 0x03, 0xE8, 0x03, 0x03, 0xCC, 0x01};
 
     // a power-up with an application installed: neither command is answered
@@ -494,9 +502,9 @@ static void test_unsafe_commands(int *failures)
     install_application();
     fake_rtc.BKP0R = 0;
     push(CAN_ID_START_UPDATE, 8, 0, 0, start);
-    push(CAN_ID_AUTHORIZE_DOWNGRADE, 4, 0, 0, magic);
+    push_downgrade_order();
     run_boot(1500);
-    TEST_ASSERT(DowngradeIsAuthorized() == 0, "the downgrade authorisation (0x7FD) is ignored in a session nobody asked for");
+    TEST_ASSERT(DowngradeOrderIsComplete() == 0, "the downgrade order (0x7FD) is ignored in a session nobody asked for");
 
     // the session that 0x7F0 started: both are answered, and the mark is used up
     boot_world();
@@ -510,9 +518,9 @@ static void test_unsafe_commands(int *failures)
     install_application();
     fake_rtc.BKP0R = URTC_BOOT_SESSION_MAGIC;
     push(CAN_ID_START_UPDATE, 8, 0, 0, start);
-    push(CAN_ID_AUTHORIZE_DOWNGRADE, 4, 0, 0, magic);
+    push_downgrade_order();
     run_boot(1500);
-    TEST_ASSERT(DowngradeIsAuthorized() == 1, "the downgrade authorisation is honoured in the session that 0x7F0 started");
+    TEST_ASSERT(DowngradeOrderIsComplete() == 1, "the downgrade order is taken in the session that 0x7F0 started");
 
     // with no application the recovery of the board keeps both
     boot_world();

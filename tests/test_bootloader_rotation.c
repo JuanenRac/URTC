@@ -6,7 +6,8 @@
 // [FIRMWARE] boot/bootloader_protocol.c is compiled unchanged against the fake HAL, twice: with the rotation command built in (-DURTC_BL_ROTATION_COMMAND=1) and
 // as it ships (off). The signed commands come from tests/boot_sig_cases.h (throwaway test keys). With the command on, the bootloader trusts the current key of its
 // table alone until a command signed by that key names the new current key and a window for the previous one; the window runs on the uptime shifted by the
-// time of the host; a reset forgets it. Off, nothing of this exists: every key of the table verifies and 0x7EA operation 05 is not answered.
+// time of the host. The new key, the counter and the time are kept in the metadata pages (built with -DURTC_BL_META_AB=1): they survive a reset and a power cut
+// at any step of the write; the window does not. Off, nothing of this exists: every key of the table verifies and 0x7EA operation 05 is not answered.
 // The helpers of the update suite are reused by including it (its own main is renamed).
 #define main update_suite_main
 #include "test_bootloader_update.c"
@@ -96,6 +97,23 @@ MAYBE_UNUSED static int refused_as_unsigned(uint8_t other_key)
 }
 
 #if URTC_BL_ROTATION_COMMAND
+// 1 when the bootloader announces exactly this key as the only valid one.
+static int current_is(const uint8_t id[8])
+{
+    ask_status();
+    return status_frame() && status_frame()->data[1] == 1 && tx_find(CAN_ID_KEY_ID, 0) && memcmp(tx_find(CAN_ID_KEY_ID, 0)->data, id, 8) == 0;
+}
+
+// An update on the flash as it is (the kept rotation stays): 1 when it installs.
+static int installs_keeping_flash(uint8_t other_key)
+{
+    Upd u = good(1500, 0, urtc_minor_field_pack(2, 0));
+    u.other_key = other_key;
+    fake_hal_reset_recording();
+    run_update(u);
+    return status_seen(STATUS_VERIFY_OK) && main_slot_equals_image(1500);
+}
+
 static void test_rotation_on(int *failures)
 {
     const FakeTxFrame *st;
@@ -212,12 +230,75 @@ static void test_rotation_on(int *failures)
     ask_status();
     TEST_ASSERT(status_frame()->data[1] == 1 && memcmp(tx_find(CAN_ID_KEY_ID, 0)->data, BOOT_SIG_ID_OTHER, 8) == 0, "the new current key can close the window early");
 
-    // a reset forgets the command and goes back to the current key of the table
+    // the rotation is kept: after a reset the new key is the current one and the old one stays out
     begin(5);
     send_rotation("dev_to_other_none");
     Rotation_ResetForTest();
+    TEST_ASSERT(current_is(BOOT_SIG_ID_OTHER), "after a reset the new key is still the current one");
+    TEST_ASSERT(!installs_keeping_flash(0) && installs_keeping_flash(1), "after a reset the retired key is refused and the new one installs");
+    Rotation_ResetForTest();
+    TEST_ASSERT(current_is(BOOT_SIG_ID_OTHER), "the records of an update keep the rotation");
+
+    // the window is not kept, and the command that was used cannot be sent again
+    begin(5);
+    send_rotation("dev_to_other_600");
+    Rotation_ResetForTest();
     ask_status();
-    TEST_ASSERT(status_frame()->data[1] == 1 && memcmp(tx_find(CAN_ID_KEY_ID, 0)->data, BOOT_SIG_ID_DEV, 8) == 0, "after a reset the bootloader trusts the current key of the table alone");
+    st = status_frame();
+    TEST_ASSERT(st && st->data[1] == 1 && st->data[2] == 0 && status_left(st) == URTC_KR_NO_WINDOW, "after a reset there is no window: only the current key");
+    send_rotation("dev_to_other_600");
+    ask_status();
+    TEST_ASSERT(status_frame()->data[1] == 1 && memcmp(tx_find(CAN_ID_KEY_ID, 0)->data, BOOT_SIG_ID_OTHER, 8) == 0, "the command replayed after a reset changes nothing");
+    send_rotation("other_ends_overlap");
+    Rotation_ResetForTest();
+    TEST_ASSERT(current_is(BOOT_SIG_ID_OTHER), "a newer command of the current key is accepted after a reset");
+
+    // a kept key that the table no longer holds is not believed: the table decides
+    begin(5);
+    send_rotation("dev_to_other_none");
+    {
+        uint8_t t[100];
+        uint32_t size = make_table(t, 2, BOOT_SIG_PUBLIC_DEV, TRUST_FLAG_CURRENT, BOOT_SIG_PUBLIC_THIRD, TRUST_FLAG_NEXT);
+        Trust_UseTableForTest(t, size);
+        Rotation_ResetForTest();
+        TEST_ASSERT(current_is(BOOT_SIG_ID_DEV), "a bootloader with another table starts from its own current key");
+        send_rotation("dev_to_third");
+        TEST_ASSERT(current_is(BOOT_SIG_ID_DEV), "and still refuses a counter that was already used");
+    }
+
+    // power cut at every step of the write: the old rotation or the new one, never anything else, and the installed record is not lost
+    {
+        int cuts = 0, kept_old = 0, completed = 0;
+        for (int step = 1; step < 200 && !completed; step++) {
+            for (int what = 0; what < 2; what++) {
+                begin(5);
+                seed_metadata(META_STATE_APP_VALID, 0, urtc_minor_field_pack(4, 2), 3000);
+                if (what == 1 && step != 1) continue;     // one erase, many half-words
+                const int first_program = fake_flash_program_calls(), first_erase = fake_flash_erase_calls();
+                if (what == 0) fake_flash_fail_program_nth = first_program + step;   // the write stops at this half-word, as a power cut stops it
+                else fake_flash_fail_erase_nth = first_erase + 1;
+                send_rotation("dev_to_other_none");
+                const int cut = what == 1 || fake_flash_program_calls() >= first_program + step;
+                fake_flash_fail_program_nth = fake_flash_fail_erase_nth = 0;
+                Rotation_ResetForTest();
+                FirmwareMetadata_t meta;
+                const int record_ok = Metadata_Read(&meta) && meta.size == 3000;
+                if (!record_ok) { TEST_ASSERT(0, "a cut write never loses the installed record"); }
+                if (cut) {
+                    cuts++;
+                    if (current_is(BOOT_SIG_ID_DEV)) kept_old++;
+                    else TEST_ASSERT(0, "a cut before the end leaves the old rotation");
+                    send_rotation("dev_to_other_none");   // the host sends it again
+                    Rotation_ResetForTest();
+                    if (!current_is(BOOT_SIG_ID_OTHER)) { TEST_ASSERT(0, "after a cut the same command can be applied"); }
+                } else if (what == 0) {
+                    completed = 1;
+                    TEST_ASSERT(current_is(BOOT_SIG_ID_OTHER), "a write that was not cut leaves the new rotation");
+                }
+            }
+        }
+        TEST_ASSERT(completed && cuts > 10 && kept_old == cuts, "every step of the write was cut once and none of them applied half a rotation");
+    }
 
     // a bootloader whose table is closed answers nothing
     {
