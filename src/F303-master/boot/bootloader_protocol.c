@@ -195,6 +195,23 @@ static uint8_t Rotation_AcceptedKeys(uint8_t out[TRUST_MAX_KEYS][URTC_ED25519_PU
 #endif
 }
 
+// The keys that may sign a command that changes the board itself (the serial number, the version rule). With the rotation built in, the current key of the
+// rotation and no other: neither the next key of the table nor the previous one, even while its window still lets it sign images; a revoked current key
+// leaves none. Without the rotation, every key of the table.
+typedef const uint8_t (*CommandKeys_t)[URTC_ED25519_PUBLIC_KEY_SIZE];
+static CommandKeys_t Rotation_CommandKeys(uint8_t *count) {
+    const TrustKeys_t *trust = Trust_Active();
+#if URTC_BL_ROTATION_COMMAND
+    rot_load();
+    const int at = (trust->count > 0u && !urtc_kr_is_revoked(&rot_state.rotation, rot_state.rotation.current)) ? urtc_krc_find(&rot_state, rot_state.rotation.current) : -1;
+    *count = (at >= 0) ? 1u : 0u;
+    return (CommandKeys_t)&rot_state.key_public[(at >= 0) ? at : 0];
+#else
+    *count = trust->count;
+    return (CommandKeys_t)trust->keys;
+#endif
+}
+
 // The ids announced on 0x7ED: the current key only, or (with the command built in) the keys valid now.
 static void Rotation_SendKeyIds(void) {
 #if URTC_BL_ROTATION_COMMAND
@@ -1120,10 +1137,11 @@ static void handle_compat_chunk(uint8_t chunk, const uint8_t *data) {
     compat_chunks = 0;
 
     const uint32_t uid[3] = {HAL_GetUIDw0(), HAL_GetUIDw1(), HAL_GetUIDw2()};
-    const TrustKeys_t *trust = Trust_Active();
+    uint8_t signer_count = 0u;
+    CommandKeys_t signers = Rotation_CommandKeys(&signer_count);
     uint32_t stored_mode = 0u, stored_counter = 0u, mode = 0u, counter = 0u;
     VersionCompat_Read(&stored_mode, &stored_counter);
-    urtc_vc_status_t status = urtc_vc_decide(compat_command, uid, bl_node.serial, (const uint8_t (*)[URTC_ED25519_PUBLIC_KEY_SIZE])trust->keys, trust->count,
+    urtc_vc_status_t status = urtc_vc_decide(compat_command, uid, bl_node.serial, signers, signer_count,
                                              stored_counter, 1, update_in_progress, &mode, &counter);
     memset(compat_command, 0, sizeof compat_command);
     if (status == URTC_VC_NOT_FOR_ME) return;                  // another head: no answer
@@ -1151,10 +1169,11 @@ void HandleSerialChunk(uint8_t *data) {
     serial_chunks = 0;
 
     const uint32_t uid[3] = {HAL_GetUIDw0(), HAL_GetUIDw1(), HAL_GetUIDw2()};
-    const TrustKeys_t *trust = Trust_Active();
+    uint8_t signer_count = 0u;
+    CommandKeys_t signers = Rotation_CommandKeys(&signer_count);
     uint32_t stored_serial = 0u, stored_counter = 0u, serial = 0u, counter = 0u;
     if (!Serial_ReadNewest(&stored_serial, &stored_counter)) stored_counter = 0u;
-    urtc_serial_status_t status = urtc_serial_decide(serial_command, uid, bl_node.serial, (const uint8_t (*)[URTC_ED25519_PUBLIC_KEY_SIZE])trust->keys, trust->count,
+    urtc_serial_status_t status = urtc_serial_decide(serial_command, uid, bl_node.serial, signers, signer_count,
                                                     stored_counter, URTC_BL_PROGRAMMABLE_SERIAL, update_in_progress, &serial, &counter);
     memset(serial_command, 0, sizeof serial_command);
     if (status == URTC_SERIAL_NOT_FOR_ME) return;              // another head: no answer

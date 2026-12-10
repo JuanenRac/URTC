@@ -15,9 +15,17 @@
 
 #include "urtc_key_rotation.h"
 #include "urtc_bl_select.h"
+#include "urtc_bl_serial.h"
+#include "urtc_version_compat.h"
 
 #ifndef URTC_BL_ROTATION_COMMAND
 #define URTC_BL_ROTATION_COMMAND 0   // the bootloader as it ships
+#endif
+#ifndef URTC_BL_PROGRAMMABLE_SERIAL
+#define URTC_BL_PROGRAMMABLE_SERIAL 0
+#endif
+#ifndef URTC_BL_VERSION_COMPAT_COMMAND
+#define URTC_BL_VERSION_COMPAT_COMMAND 0
 #endif
 #define MAYBE_UNUSED __attribute__((unused))
 
@@ -326,6 +334,77 @@ static void test_rotation_on(int *failures)
     }
     fake_tick_step = 0;
 }
+#if URTC_BL_PROGRAMMABLE_SERIAL && URTC_BL_VERSION_COMPAT_COMMAND
+// Sends one of the signed commands of the board (12 frames on 0x7EE; the version rule uses its own frame indexes).
+static void send_board_command(const char *name, unsigned first_index)
+{
+    const BootCommandCase *c = 0;
+    for (unsigned i = 0; i < BOOT_COMMAND_CASE_COUNT; i++)
+        if (strcmp(BOOT_COMMAND_CASES[i].name, name) == 0) c = &BOOT_COMMAND_CASES[i];
+    if (!c) { printf("  MISSING command case %s\n", name); return; }
+    fake_hal_reset_recording();
+    for (unsigned i = 0; i < 12u; i++) {
+        uint8_t f[8];
+        f[0] = (uint8_t)(first_index + i);
+        memcpy(f + 1, c->command + 7u * i, 7);
+        HandleSerialChunk(f);
+    }
+}
+
+// The status the bootloader answered to the serial command of this signer, or -1.
+static int serial_command_by(const char *name)
+{
+    send_board_command(name, 0u);
+    const FakeTxFrame *a = tx_find(URTC_CAN_ID_BOOTLOADER_SERIAL_RESULT, 0);
+    return a ? a->data[0] : -1;
+}
+
+static int rule_command_by(const char *name)
+{
+    send_board_command(name, URTC_VC_CHUNK_BASE);
+    const FakeTxFrame *a = tx_find(URTC_CAN_ID_BOOTLOADER_SERIAL_RESULT, 0);
+    return a ? a->data[1] : -1;
+}
+
+// The head the commands are signed for, with the development key current and the other one next.
+static void commanded_head(const char *rotation)
+{
+    begin(5);
+    fake_uid[0] = 0x11223344u; fake_uid[1] = 0x55667788u; fake_uid[2] = 0x99AABBCCu;
+    BlSelect_Init();
+    if (rotation) send_rotation(rotation);
+}
+
+static int nothing_stored(void)
+{
+    uint32_t serial = 0, counter = 0, mode = 0;
+    const int no_serial = !Serial_ReadNewest(&serial, &counter);
+    VersionCompat_Read(&mode, &counter);
+    return no_serial && mode == URTC_VC_MODE_NONE;
+}
+
+// The serial number and the version rule are changed by the current key alone, not by any key of the table.
+static void test_commands_take_the_current_key(int *failures)
+{
+    commanded_head(0);
+    TEST_ASSERT(serial_command_by("serial_by_other") == URTC_SERIAL_UNKNOWN_KEY && rule_command_by("rule_by_other") == URTC_VC_UNKNOWN_KEY && nothing_stored(),
+                "before any rotation the next key of the table signs no command");
+    commanded_head(0);
+    TEST_ASSERT(rule_command_by("rule_by_dev") == URTC_VC_OK && serial_command_by("serial_by_dev") == URTC_SERIAL_OK, "the current key signs both commands");
+
+    commanded_head("dev_to_other_600");
+    TEST_ASSERT(serial_command_by("serial_by_dev") == URTC_SERIAL_UNKNOWN_KEY && rule_command_by("rule_by_dev") == URTC_VC_UNKNOWN_KEY && nothing_stored(),
+                "after a rotation the previous key signs no command, even inside its window");
+    TEST_ASSERT(rule_command_by("rule_by_other") == URTC_VC_OK && serial_command_by("serial_by_other") == URTC_SERIAL_OK, "the new current key signs both");
+
+    commanded_head("dev_to_other_none");
+    Rotation_ResetForTest();
+    TEST_ASSERT(serial_command_by("serial_by_dev") == URTC_SERIAL_UNKNOWN_KEY && rule_command_by("rule_by_dev") == URTC_VC_UNKNOWN_KEY && nothing_stored(),
+                "after a restart the retired key still signs no command");
+    TEST_ASSERT(rule_command_by("rule_by_other") == URTC_VC_OK && serial_command_by("serial_by_other") == URTC_SERIAL_OK, "and the current one does");
+    fake_tick_step = 0;
+}
+#endif
 #else
 static void test_rotation_off(int *failures)
 {
@@ -369,6 +448,9 @@ int main(void)
     image_addr = (uint32_t)(uintptr_t)m;
 #if URTC_BL_ROTATION_COMMAND
     test_rotation_on(&failures);
+#if URTC_BL_PROGRAMMABLE_SERIAL && URTC_BL_VERSION_COMPAT_COMMAND
+    test_commands_take_the_current_key(&failures);
+#endif
 #else
     test_rotation_off(&failures);
 #endif

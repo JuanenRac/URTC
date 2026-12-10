@@ -92,6 +92,16 @@ def downgrade_specs(serial: int) -> list[tuple[str, str, int, int, int]]:
     ]
 
 
+def command_specs() -> list[tuple[str, str, str, int, int]]:
+    """(name, signer, kind, value, counter): signed commands that change the board (its serial number or its version rule), for the head of TEST_UID."""
+    return [
+        ("serial_by_dev", "dev", "serial", 0x00C0FFEE, 7),
+        ("serial_by_other", "other", "serial", 0x00C0FFEE, 7),
+        ("rule_by_dev", "dev", "rule", 2, 7),
+        ("rule_by_other", "other", "rule", 2, 7),
+    ]
+
+
 def test_image(size: int) -> bytes:
     return bytes((i * 13 + 5) & 0xFF for i in range(size))
 
@@ -127,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
         print("URTC-COMMON is not next to this repository: nothing was done", file=sys.stderr)
         return 2
     sys.path.insert(0, str(COMMON))
-    from urtc_common import bl_select, downgrade_order as dg, ed25519, image_auth as ia, key_rotation_command as krc  # noqa: PLC0415
+    from urtc_common import bl_select, bl_serial, downgrade_order as dg, ed25519, image_auth as ia, key_rotation_command as krc, version_compat as vc  # noqa: PLC0415
 
     seeds = {"dev": DEV_SEED, "other": OTHER_SEED, "third": THIRD_SEED}
     cases = []
@@ -153,6 +163,11 @@ def main(argv: list[str] | None = None) -> int:
         order = dg.make_order(seeds[signer], hardware_id, digest, target)
         assert dg.allows(order, hardware_id, target, digest, [ed25519.public_key(seeds[signer])]), "self check"
         downgrades.append({"name": name, "order": order.hex()})
+    commands = []
+    target = bl_select.serial_from_uid(*TEST_UID)
+    for name, signer, kind, value, counter in command_specs():
+        make = bl_serial.make_command if kind == "serial" else vc.make_command
+        commands.append({"name": name, "command": make(seeds[signer], TEST_UID, target, value, counter).hex()})
     sealed_image = sealed_main_image()
     sealed_crc = zlib.crc32(sealed_image) & 0xFFFFFFFF
     sealed_minor = pack(SEALED_VERSION[1], SEALED_VERSION[2])
@@ -162,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
     assert ed25519.verify(ed25519.public_key(seeds["dev"]), ia.message(sealed_head, sealed_digest, SEALED_COUNTER, sealed_record[:8]), sealed_record[12:]), "self check"
     sealed = [{"name": "main_sealed", "size": len(sealed_image), "hardware_id": THIS_HW, "major": SEALED_VERSION[0], "minor_field": sealed_minor,
                "counter": SEALED_COUNTER, "key": "dev", "crc32": sealed_crc, "image": sealed_image.hex(), "record": sealed_record.hex()}]
-    document = {"about": "Throwaway test keys only; see tools/make_boot_sig_cases.py", "public": publics, "cases": cases, "rotation": rotations, "downgrade": downgrades, "sealed": sealed}
+    document = {"about": "Throwaway test keys only; see tools/make_boot_sig_cases.py", "public": publics, "cases": cases, "rotation": rotations, "downgrade": downgrades, "commands": commands, "sealed": sealed}
     text_json = json.dumps(document, indent=1) + "\n"
 
     def arr(hexs: str) -> str:
@@ -203,7 +218,12 @@ def main(argv: list[str] | None = None) -> int:
               "typedef struct {", "    const char *name;", "    uint8_t order[76];", "} BootDowngradeCase;", "", "static const BootDowngradeCase BOOT_DOWNGRADE_CASES[] = {"]
     for d in downgrades:
         lines.append(f"    {{\"{d['name']}\", {{{arr(d['order'])}}}}},")
-    lines += ["};", f"#define BOOT_DOWNGRADE_CASE_COUNT {len(downgrades)}u", "", "#endif", ""]
+    lines += ["};", f"#define BOOT_DOWNGRADE_CASE_COUNT {len(downgrades)}u", "",
+              "// Signed commands that change the board (84 bytes each, 12 frames on 0x7EE); see command_specs() in tools/make_boot_sig_cases.py.",
+              "typedef struct {", "    const char *name;", "    uint8_t command[84];", "} BootCommandCase;", "", "static const BootCommandCase BOOT_COMMAND_CASES[] = {"]
+    for c in commands:
+        lines.append(f"    {{\"{c['name']}\", {{{arr(c['command'])}}}}},")
+    lines += ["};", f"#define BOOT_COMMAND_CASE_COUNT {len(commands)}u", "", "#endif", ""]
     text_h = "\n".join(lines)
     if args.check:
         stale = [p.name for p, t in ((OUT_JSON, text_json), (OUT_H, text_h)) if not p.is_file() or p.read_text(encoding="utf-8") != t]

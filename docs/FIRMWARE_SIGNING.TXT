@@ -239,6 +239,13 @@ and operation 05 is not answered. The table still bounds everything: a command
 can only choose among the keys the table holds, and a kept key that a new table
 no longer holds is ignored.
 
+The commands that change the board itself (the serial number and the version
+rule, both on 0x7EE) are accepted from the current key alone when this option is
+built in: not from the previous key, even inside its window, and not from the
+next key of the table. Both are answered "unknown key"; sign them with the key
+that operation 05 names first. Built without the option, any key of the table
+signs them.
+
 Recovery image (golden). It is kept on the host, not on the board: there is no
 flash for a third slot. The host reinstalls it by the normal path.
 

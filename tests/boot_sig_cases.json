@@ -279,6 +279,24 @@
    "order": "d1b81b40fe58bb1362df0ea63a270beff64c0adeed49d762ed9dc4a7549ebde3cde2e713f9f2b2faa9cb84eeb7eeb9fdb3852b4184880c8c6abca6c2f20f755be500a5a20c1cfaffe3cade0f"
   }
  ],
+ "commands": [
+  {
+   "name": "serial_by_dev",
+   "command": "d1b81b41fe58bb1362df0ea600c0ffee00000007585235ff4b8328296087b445fbb77a04977eb14e8991a2296316f2bd18e236448db7eec6abf40594b02e5c7cb69fc0c86617ed6547f965665fb9fcf6c0df1700"
+  },
+  {
+   "name": "serial_by_other",
+   "command": "d1b81b41cbf14f467ab7862100c0ffee00000007f6d6dfc5e384081741b0fb57d58b88ab24986d74c979f0e3b458d9d9ef6a8785cdd6c740659520a8f1386b3ebf9a9c0cda7c92a4284883a6912d21a071c5a201"
+  },
+  {
+   "name": "rule_by_dev",
+   "command": "d1b81b41fe58bb1362df0ea600000002000000075817f21c7ef74878214f3c75371cb01ab79b7c4d6d51cc62e287c392031c0d2538a51a9d0274d5c630a31a5765aa75af994fd796e9d7583ea2988a2ae6215906"
+  },
+  {
+   "name": "rule_by_other",
+   "command": "d1b81b41cbf14f467ab78621000000020000000795d50fb9d891b22a5954c96069a4a61fffb22f26475d2c3da896bc280bf3c7f9409d6e51f15eb99f2da1eb4d334cc0abfcf20db0a90a28982b2aaebbeb3fd106"
+  }
+ ],
  "sealed": [
   {
    "name": "main_sealed",
