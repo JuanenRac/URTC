@@ -305,6 +305,57 @@ static void inspection_checks(int *failures)
     TEST_ASSERT(fake_tx_count == 0, "no check when there is no sensor");
 }
 
+// The three mailboxes of the chip: a frame stays in one until the bus has sent it, which takes many times longer than queueing it. One frame leaves every
+// bus_polls_per_frame questions about the free level; 0 means that none ever leaves (nobody on the bus acknowledges).
+static int bus_polls_per_frame, bus_polls, bus_total_polls, bus_sent, bus_overflow;
+static uint32_t bus_free_level(void)
+{
+    bus_total_polls++;
+    if (bus_polls_per_frame > 0 && fake_tx_count > bus_sent && ++bus_polls >= bus_polls_per_frame) {
+        bus_sent++;
+        bus_polls = 0;
+    }
+    const int held = fake_tx_count - bus_sent;
+    if (held > 3) bus_overflow++;
+    return held >= 3 ? 0u : (uint32_t)(3 - held);
+}
+
+static void slow_bus(int polls_per_frame)
+{
+    bus_polls_per_frame = polls_per_frame;
+    bus_polls = bus_total_polls = bus_sent = bus_overflow = 0;
+    fake_tx_level_hook = bus_free_level;
+}
+
+// Four frames and three mailboxes: the last frame has to wait for the first to leave, and the wait has an end when nothing leaves.
+static void inspection_chunk_mailboxes(int *failures)
+{
+    for (int request = 0; request < 2; request++) {
+        const uint32_t ask = request ? 0x254 : 0x252;
+        world();
+        slow_bus(500);
+        rx(ask, 1, 5);
+        Handle_CAN_ThermalInspection();
+        expect_chunk(failures, ask + 1, 0xC0, "all four frames go out although the fourth finds the three mailboxes taken");
+        TEST_ASSERT(bus_overflow == 0 && bus_sent >= 1, "and the fourth is only queued after a mailbox was freed");
+    }
+
+    world();
+    slow_bus(0);
+    int refreshes = fake_iwdg_refreshes;
+    rx(0x254, 1, 5);
+    Handle_CAN_ThermalInspection();
+    TEST_ASSERT(fake_tx_count == 3 && bus_overflow == 0, "a bus that sends nothing gets the three frames that fit and the handler returns");
+    TEST_ASSERT(bus_total_polls <= URTC_THERMAL_TX_WAIT_SPINS + 4, "after a bounded number of questions for the whole chunk");
+    TEST_ASSERT(fake_iwdg_refreshes == refreshes, "and the wait does not refresh the watchdog");
+
+    world();
+    fake_tx_mailboxes_free = 0;
+    rx(0x252, 1, 5);
+    Handle_CAN_ThermalInspection();
+    TEST_ASSERT(fake_tx_count == 0, "nothing is queued when no mailbox ever frees up");
+}
+
 static void inspection_chunks(int *failures)
 {
     static const uint8_t variants[3] = { MLX_VARIANT_90640, MLX_VARIANT_90641, MLX_VARIANT_90642 };
@@ -447,6 +498,7 @@ int main(void)
     inspection_trigger(failures);
     inspection_status(failures);
     inspection_chunks(failures);
+    inspection_chunk_mailboxes(failures);
     inspection_checks(failures);
     statistics(failures);
     if (fails == 0) {

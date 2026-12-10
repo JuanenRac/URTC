@@ -98,7 +98,8 @@ extern int fake_reset_jmp_armed;
 
 void fake_hal_reset_recording(void);
 
-static inline uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *h) { (void)h; return (uint32_t)fake_tx_mailboxes_free; }
+extern uint32_t (*fake_tx_level_hook)(void);   // when set, answers the free mailboxes in place of fake_tx_mailboxes_free: a bus that takes time to send
+static inline uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *h) { (void)h; return fake_tx_level_hook ? fake_tx_level_hook() : (uint32_t)fake_tx_mailboxes_free; }
 HAL_StatusTypeDef HAL_CAN_AddTxMessage(CAN_HandleTypeDef *h, CAN_TxHeaderTypeDef *hdr, uint8_t *data, uint32_t *mb);
 void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state);
 HAL_StatusTypeDef HAL_IWDG_Refresh(IWDG_HandleTypeDef *h);

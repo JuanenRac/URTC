@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A thermal chunk now arrives whole:** its four frames were queued at once and the chip has three transmit mailboxes, so the fourth was dropped and a raw or calibrated chunk never completed. The head now waits for a free mailbox, for a bounded number of tries (`URTC_THERMAL_TX_WAIT_SPINS`, a few milliseconds at most) and without touching the watchdog. Host test with a bus that takes time to send; not yet run on a board.
+
 - **Current copy of the compatibility table:** it names the shared code the firmware and the gateway now carry.
 
 - **Going back to an older version needs a signed order:** the main bootloader no longer takes the four fixed bytes of `0x7FD`; it takes an order signed with a key of its trust table, for that very image and, optionally, one board (`tools/sign_downgrade_order.py` writes `<image>.bin.downgrade`, which the flasher sends). It announces this with a flag of its version answer. A board keeps its old behaviour until its bootloader is written again over SWD.

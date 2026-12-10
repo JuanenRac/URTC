@@ -12,6 +12,7 @@ GPIO_TypeDef fake_gpio_a, fake_gpio_b, fake_gpio_c, fake_gpio_f;
 FakeTxFrame fake_tx[FAKE_MAX_TX];
 int fake_tx_count;
 int fake_tx_mailboxes_free = 3;
+uint32_t (*fake_tx_level_hook)(void);
 FakeGpioWrite fake_gpio_writes[FAKE_MAX_GPIO];
 int fake_gpio_write_count;
 uint32_t fake_tim_compare[4];
@@ -29,6 +30,7 @@ void fake_hal_reset_recording(void)
     fake_adc_starts = fake_adc_stops = 0;
     fake_tx_count = 0;
     fake_tx_mailboxes_free = 3;
+    fake_tx_level_hook = 0;
     fake_gpio_write_count = 0;
     memset(fake_tim_compare, 0xFF, sizeof fake_tim_compare);
     fake_iwdg_refreshes = 0;
