@@ -1,4 +1,5 @@
 """A CI run or a release build that cannot run the host tests fails; the switch that skips them carries the name of this project."""
+import os
 import re
 import shutil
 import subprocess
@@ -8,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SH = (ROOT / "build_firmware.sh").read_text(encoding="utf-8")
 BAT = (ROOT / "build_firmware.bat").read_text(encoding="utf-8")
+SWITCHES = ("URTC_CI", "URTC_RELEASE", "URTC_SKIP_HOST_TESTS")
 
 
 def step_1b() -> str:
@@ -21,7 +23,8 @@ def decide(env: dict) -> tuple[int, str]:
     """Runs that decision in a shell where no compiler is found."""
     prelude = 'PASS=0; WARN=0; FAIL=0; warn() { echo "WARN $1"; }; fail() { echo "FAIL $1"; }; command() { return 1; }; '
     prelude += "".join(f"export {name}={value}; " for name, value in env.items())
-    done = subprocess.run([shutil.which("bash"), "-c", prelude + "\n" + step_1b()], capture_output=True, text=True, timeout=60)
+    clean = {name: value for name, value in os.environ.items() if name not in SWITCHES}   # the tests also run inside a build that sets them
+    done = subprocess.run([shutil.which("bash"), "-c", prelude + "\n" + step_1b()], capture_output=True, text=True, timeout=60, env=clean)
     return done.returncode, done.stdout
 
 
