@@ -6,9 +6,9 @@ Protocol version **2** (identifiers, layouts and magic payloads of `spec/can_pro
 
 | Project | Kind | Version | Shared code |
 |---|---|---|---|
-| Tool head firmware (`URTC`) | firmware | 0.5.3 (main firmware 0.5.3, main bootloader 0.5.5, slave firmware 0.3.3, slave bootloader 0.3.7) | 0.3.2 |
+| Tool head firmware (`URTC`) | firmware | 0.5.3 (main firmware 0.5.3, main bootloader 0.5.5, slave firmware 0.3.3, slave bootloader 0.3.7) | 0.3.5 |
 | Flasher (`URTC-FLASHER`) | program | 0.6.3 | 0.3.5 |
-| Gateway in front of the bus (`URTC-GATEWAY`) | program | 0.1.3 | 0.3.2 |
+| Gateway in front of the bus (`URTC-GATEWAY`) | program | 0.1.3 | 0.3.5 |
 | Tester (`URTC-TESTER`) | program | 0.6.2 | 0.3.5 |
 | Web studio (`URTC-WEB-STUDIO`) | program | 0.5.6 | 0.3.5 |
 | Updater (`URTC-UPDATER`) | program | 0.3.6 | 0.3.5 |

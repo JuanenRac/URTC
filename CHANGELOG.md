@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Current copy of the compatibility table:** it names the shared code the firmware and the gateway now carry.
+
 - **Going back to an older version needs a signed order:** the main bootloader no longer takes the four fixed bytes of `0x7FD`; it takes an order signed with a key of its trust table, for that very image and, optionally, one board (`tools/sign_downgrade_order.py` writes `<image>.bin.downgrade`, which the flasher sends). It announces this with a flag of its version answer. A board keeps its old behaviour until its bootloader is written again over SWD.
 
 - **A rotation of the signing key survives a restart:** in a bootloader built with the rotation command (off by default, and now needing the two metadata pages), the new key and the counter of the command are written to flash before the command takes effect, safely against a power cut, so the retired key stays retired and the same command cannot be used twice. The window of the previous key ends at a restart.
