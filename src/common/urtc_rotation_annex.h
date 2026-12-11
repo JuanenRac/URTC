@@ -3,7 +3,8 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-// Used only by a bootloader built with URTC_BL_ROTATION_COMMAND (off by default). Plain C99 with no STM32 HAL dependency.
+// Used by a bootloader built with URTC_BL_ROTATION_COMMAND, and read (never written) by an application built with URTC_APP_VERSION_COMPAT_RELAY. Both are off by
+// default. Plain C99 with no STM32 HAL dependency.
 //
 // The record of urtc_meta_ab.h (magic, generation, state, CRC-32) does not change. This annex sits further into the same page, at URTC_ROT_ANNEX_OFFSET, after
 // the one of the version rule (urtc_vc_annex.h):

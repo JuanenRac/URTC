@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **After a key rotation the main board no longer relaxes the version rule of the slave:** with `URTC_APP_VERSION_COMPAT_RELAY=1` (off by default) the stored rule was passed on although nothing in it says that the current key signed it. Once the metadata holds a rotation the slave stays strict and refuses an image without a patch number as a rollback. See `docs/VERSION_COMPAT.md`.
+
 - **The manifest gives the hardware ID of the expansion slave bootloader as a number:** `firmware_manifest.json` and the manifest of that image held the text `URTC_HARDWARE_ID_SLAVE` instead of `0x0303CB01`.
 
 - **The rollback floor of the main bootloader is now 7:** the counter ledger holds the main image 0.5.4, signed with counter 7, and the official bootloader of the next version refuses an image with a lower counter when its metadata is lost. The expansion slave stays at 3. Boards already flashed are not touched.

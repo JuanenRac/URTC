@@ -29,6 +29,14 @@ erased with a programmer, or a bootloader without the feature wrote the pages. B
 
 The slave keeps nothing.
 
+## After a rotation of the signing key
+
+A bootloader built with `URTC_BL_ROTATION_COMMAND=1` takes this command from the current key alone, but the 16 bytes do not say which key signed them. So once the
+metadata pages hold a rotation, the application no longer tells the slave to relax the rule, even if the stored mode says "accept" and even if that mode was
+written after the rotation. The update of the slave goes on under the strict rule: an image without a patch number that is not newer is refused by the slave as a
+rollback (`0x219`). To update the slave with such an image, give the image a patch number. The rule of the main board itself is applied by its bootloader as
+before.
+
 ## What was and was not tried
 
 Host programs only (`bootloader_version_compat`, `slaveboot_version_compat`, `can_slavebridge_version_compat` and the same behaviour with the switches off),

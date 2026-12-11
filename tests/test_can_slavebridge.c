@@ -23,6 +23,7 @@
 #include "urtc_slave_confirm.h"
 #include "urtc_flash_layout.h"
 #include "urtc_vc_annex.h"
+#include "urtc_rotation_annex.h"
 #ifndef URTC_APP_VERSION_COMPAT_RELAY
 #define URTC_APP_VERSION_COMPAT_RELAY 0   // the application as it ships
 #endif
@@ -237,6 +238,16 @@ static void master_pages(uint32_t mode)
     if (mode != URTC_VC_MODE_NONE) urtc_vc_record_pack(mode, 3u, page + URTC_VC_ANNEX_OFFSET);
 }
 
+#if URTC_APP_VERSION_COMPAT_RELAY
+// What a bootloader with the rotation command keeps in the same page after it took a rotation.
+static void master_pages_rotated(void)
+{
+    static const uint8_t key_id[URTC_ROT_ANNEX_KEY_ID] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    master_pages(URTC_VC_MODE_ACCEPT_PATCHLESS);
+    urtc_rot_record_pack(key_id, 1u, 1000u, (uint8_t *)(uintptr_t)URTC_MASTER_METADATA_B_ADDR + URTC_ROT_ANNEX_OFFSET);
+}
+#endif
+
 static void version_rule_tests(int *failures)
 {
     if (!fake_flash_init()) { printf("  SKIP: cannot map the fake flash on this host\n"); return; }
@@ -267,6 +278,11 @@ static void version_rule_tests(int *failures)
     clear(); use_dev_key();
     play(slave, good);
     TEST_ASSERT(find_write(URTC_VC_SLAVE_REG) < 0 && find_write(0x0A) >= 0, "a blank flash writes nothing");
+    master_pages_rotated();
+    clear(); use_dev_key();
+    play(slave, good);
+    TEST_ASSERT(find_write(URTC_VC_SLAVE_REG) < 0 && find_write(0x04) >= 0 && find_write(0x0A) >= 0,
+                "after a rotation of the signing key the stored rule is not relayed: the slave stays strict and the update goes on");
 #else
     TEST_ASSERT(find_write(URTC_VC_SLAVE_REG) < 0 && find_write(0x04) >= 0 && find_write(0x0A) >= 0,
                 "off: the stored rule is not read and the exchange is the one of always");

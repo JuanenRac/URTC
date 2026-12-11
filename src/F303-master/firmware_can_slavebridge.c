@@ -35,12 +35,15 @@
 #include "urtc_slave_confirm.h"
 // URTC_APP_VERSION_COMPAT_RELAY=1: when the metadata of the master holds "accept an image without a patch" (urtc_vc_annex.h, written only by a bootloader built
 // with URTC_BL_VERSION_COMPAT_COMMAND), the slave is told so for this one update. OFF by default. The application only reads the pages.
+// Not when the pages also hold a rotation of the signing key (urtc_rotation_annex.h): the stored rule does not say which key signed it, so it may be the one the
+// rotation retired. The slave then stays strict.
 #ifndef URTC_APP_VERSION_COMPAT_RELAY
 #define URTC_APP_VERSION_COMPAT_RELAY 0
 #endif
 #if URTC_APP_VERSION_COMPAT_RELAY
 #include "urtc_flash_layout.h"
 #include "urtc_vc_annex.h"
+#include "urtc_rotation_annex.h"
 #define REG_BOOT_VERSION_COMPAT URTC_VC_SLAVE_REG   // a register of the slave bootloader, like the REG_BOOT_* below
 #endif
 
@@ -337,7 +340,9 @@ static const uint8_t *vc_page_ptr(void *ctx, uint8_t page) {
 
 static void RelayVersionRule(void) {
     const UrtcMetaAbOps ops = { vc_page_ptr, 0, 0, 0 };   // read only: urtc_vc_annex_load never erases or programs
-    uint32_t mode, counter;
+    uint8_t key_id[URTC_ROT_ANNEX_KEY_ID];
+    uint32_t mode, counter, host_time;
+    if (urtc_rot_annex_load(&ops, key_id, &counter, &host_time)) return;   // rotated: nothing says the current key signed the stored rule
     urtc_vc_annex_load(&ops, &mode, &counter);
     if (mode == URTC_VC_MODE_ACCEPT_PATCHLESS) {
         uint8_t accept = URTC_VC_SLAVE_ACCEPT;
