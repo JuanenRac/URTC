@@ -116,8 +116,9 @@ void BlackBox_Sample(void) {
 enum { BLACKBOX_CHUNK_COUNT = (sizeof(BlackBoxRecord_t) + BLACKBOX_CHUNK_BYTES - 1) / BLACKBOX_CHUNK_BYTES };
 
 static void BlackBox_SendChunkFrames(const uint8_t *data32) {
+    uint32_t spins = URTC_CAN_TX_WAIT_SPINS;
     for (uint8_t frame = 0; frame < 4; frame++) {
-        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan) == 0) return; // stop rather than send an out-of-order remainder if mailboxes run out mid-transfer - a host seeing fewer than 4 frames for this chunk already knows to treat it as incomplete, same as it would a dropped CAN frame from any other cause
+        if (!Can_WaitForMailbox(&spins)) return; // stop rather than send an out-of-order remainder - a host seeing fewer than 4 frames for this chunk already knows to treat it as incomplete, same as it would a dropped CAN frame from any other cause
         CAN_TxHeaderTypeDef txH;
         txH.StdId = URTC_CAN_ID_BLACKBOX_CHUNK;
         txH.IDE = CAN_ID_STD;

@@ -13,6 +13,7 @@
 #include "firmware_common.h"
 #include "firmware_crash_dump.h"
 #include "firmware_interrupts_fault.h"
+#include "slow_bus.h"
 #include "test_runner.h"
 #include "urtc_can_ids.h"
 
@@ -79,6 +80,22 @@ int main(void)
     fake_tx_mailboxes_free = 0;
     CrashDump_HandleQuery(0);
     TEST_ASSERT(fake_tx_count == 0, "with no free mailbox nothing is sent, not a part of the record");
+
+    // Six frames and three mailboxes: the last three wait for the first ones to leave, and the wait has an end when nothing leaves.
+    fake_hal_reset_recording();
+    slow_bus(500);
+    CrashDump_HandleQuery(0);
+    collect(wire);
+    TEST_ASSERT(fake_tx_count == 6 && memcmp(wire, "CRSH", 4) == 0, "all six frames go out although the fourth finds the three mailboxes taken");
+    TEST_ASSERT(bus_overflow == 0 && bus_sent >= 3, "and each of the last three is only queued after a mailbox was freed");
+
+    fake_hal_reset_recording();
+    slow_bus(0);
+    const int refreshes = fake_iwdg_refreshes;
+    CrashDump_HandleQuery(0);
+    TEST_ASSERT(fake_tx_count == 3 && bus_overflow == 0, "a bus that sends nothing gets the three frames that fit and the handler returns");
+    TEST_ASSERT(bus_total_polls <= URTC_CAN_TX_WAIT_SPINS + 6, "after a bounded number of questions for the whole answer");
+    TEST_ASSERT(fake_iwdg_refreshes == refreshes, "and the wait does not refresh the watchdog");
 
     // A record the RAM corrupted is never sent as it is: the host gets an empty one.
     crash_dump_store.pc ^= 1u;

@@ -540,4 +540,27 @@ uint32_t CanTx_Failed(void);
 #define HAL_CAN_GetTxMailboxesFreeLevel(h) CanTx_FreeLevel()
 #endif
 
+// The chip has three transmit mailboxes, so an answer of more than three frames waits for one to leave. This is the most times the free mailboxes are asked
+// for, over a whole answer, before the rest is given up. It is a count and not a time: the wait runs in the receive interrupt, where the tick does not advance.
+// A frame takes about 0.13 ms at 1 Mbit/s (0.27 ms at 500 kbit/s); the whole count is a few milliseconds, far inside the watchdog period of 800 ms.
+#ifndef URTC_CAN_TX_WAIT_SPINS
+#define URTC_CAN_TX_WAIT_SPINS 4000
+#endif
+
+// A free mailbox, waiting for one at most the number of times left in *spins. The watchdog is not refreshed here, and the higher-priority interrupts (impact,
+// weld timer) run as usual. With the transmit queue (URTC_CAN_TX_QUEUE=1) the question is about the room in the queue, which does not grow while this runs, so
+// there is nothing to wait for.
+static inline uint8_t Can_WaitForMailbox(uint32_t *spins) {
+    while (HAL_CAN_GetTxMailboxesFreeLevel(&hcan) == 0) {
+#if URTC_CAN_TX_QUEUE
+        (void)spins;
+        return 0;
+#else
+        if (*spins == 0u) return 0;
+        (*spins)--;
+#endif
+    }
+    return 1;
+}
+
 #endif // FIRMWARE_COMMON_H

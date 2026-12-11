@@ -17,6 +17,7 @@
 
 #include "firmware_blackbox.h"
 #include "firmware_common.h"
+#include "slow_bus.h"
 #include "test_runner.h"
 #include "vectors/blackbox_vectors.h"
 
@@ -49,6 +50,23 @@ static void readback(int *failures, const uint8_t *record, const char *name)
     fake_tx_mailboxes_free = 0;
     BlackBox_HandleReadbackRequest(0);
     TEST_ASSERT(fake_tx_count == 0, "no answer when no transmit mailbox is free");
+
+    // Four frames and three mailboxes: the last one waits for the first to leave, and the wait has an end when nothing leaves.
+    fake_hal_reset_recording();
+    slow_bus(500);
+    BlackBox_HandleReadbackRequest(0);
+    TEST_ASSERT(fake_tx_count == 4, "all four frames go out although the fourth finds the three mailboxes taken");
+    TEST_ASSERT(fake_tx_count == 4 && memcmp(fake_tx[3].data, record + 24, 8) == 0, "and the fourth carries the last eight bytes");
+    TEST_ASSERT(bus_overflow == 0 && bus_sent >= 1, "and it is only queued after a mailbox was freed");
+
+    fake_hal_reset_recording();
+    slow_bus(0);
+    const int refreshes = fake_iwdg_refreshes;
+    BlackBox_HandleReadbackRequest(0);
+    TEST_ASSERT(fake_tx_count == 3 && bus_overflow == 0, "a bus that sends nothing gets the three frames that fit and the handler returns");
+    TEST_ASSERT(bus_total_polls <= URTC_CAN_TX_WAIT_SPINS + 4, "after a bounded number of questions for the whole chunk");
+    TEST_ASSERT(fake_iwdg_refreshes == refreshes, "and the wait does not refresh the watchdog");
+    fake_hal_reset_recording();
 }
 
 // Runs in a child process: returns the number of failed assertions.

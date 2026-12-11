@@ -57,26 +57,10 @@
 #define REG_APP_MLX_RAW_CHUNK        0x12
 #define REG_APP_MLX_CALIBRATED_CHUNK 0x13
 
-// A free mailbox, waiting for one at most the number of times left in *spins. Only the chunk does this: it is the one answer of this handler that does not fit
-// in the three mailboxes. The watchdog is not refreshed here, and the higher-priority interrupts (impact, weld timer) run as usual. With the transmit queue
-// (URTC_CAN_TX_QUEUE=1) the question is about the room in the queue, which does not grow while this runs, so there is nothing to wait for.
-static uint8_t WaitForMailbox(uint32_t *spins) {
-    while (HAL_CAN_GetTxMailboxesFreeLevel(&hcan) == 0) {
-#if URTC_CAN_TX_QUEUE
-        (void)spins;
-        return 0;
-#else
-        if (*spins == 0u) return 0;
-        (*spins)--;
-#endif
-    }
-    return 1;
-}
-
 static void SendChunkFrames(uint32_t id, const uint8_t *data32) {
     uint32_t spins = URTC_THERMAL_TX_WAIT_SPINS;
     for (uint8_t frame = 0; frame < 4; frame++) {
-        if (!WaitForMailbox(&spins)) return; // stop rather than send an out-of-order remainder - a host seeing fewer than 4 frames for this request already knows to treat it as incomplete, same as it would a dropped CAN frame from any other cause
+        if (!Can_WaitForMailbox(&spins)) return; // stop rather than send an out-of-order remainder - a host seeing fewer than 4 frames for this request already knows to treat it as incomplete, same as it would a dropped CAN frame from any other cause
         CAN_TxHeaderTypeDef txH;
         txH.StdId = id;
         txH.IDE = CAN_ID_STD;

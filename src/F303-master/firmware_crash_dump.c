@@ -24,8 +24,9 @@ void CrashDump_HandleQuery(uint8_t operation) {
         CrashDump_Clear(&empty);
         CrashDump_Serialize(&empty, bytes);
     }
+    uint32_t spins = URTC_CAN_TX_WAIT_SPINS;
     for (uint8_t frame = 0; frame < CRASH_DUMP_FRAMES; frame++) {
-        if (HAL_CAN_GetTxMailboxesFreeLevel(&hcan) == 0) return; // stop rather than send the rest out of order: a host that counts fewer than six frames knows the answer is incomplete
+        if (!Can_WaitForMailbox(&spins)) return; // stop rather than send the rest out of order: a host that counts fewer than six frames knows the answer is incomplete
         CAN_TxHeaderTypeDef txH;
         txH.StdId = URTC_CAN_ID_CRASH_DUMP_RESP;
         txH.IDE = CAN_ID_STD;

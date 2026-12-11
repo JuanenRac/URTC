@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A black box chunk and a crash record now arrive whole:** they are answers of four and six frames and the chip has three transmit mailboxes, so the frames that did not fit were dropped. The head now waits for a free mailbox as it does for a thermal chunk, for a bounded number of tries (`URTC_CAN_TX_WAIT_SPINS`) and without touching the watchdog. Host tests with a bus that takes time to send; not yet run on a board.
+
 ## [0.5.4] - Signed downgrade order, persistent key rotation, whole thermal chunks and a rollback floor
 
 - **A release build no longer fails on its own tests:** the test of the host-test gate took the switches of the build it ran inside, so `build_firmware.sh` with `URTC_CI=1` or `URTC_RELEASE=1` reported a failure.
