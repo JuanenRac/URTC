@@ -78,6 +78,18 @@ def read_define(path, name):
     return m.group(1).rstrip("UL")
 
 
+def read_hardware_id(root, path):
+    """THIS_HARDWARE_ID of a component as 0x%08X. A header may give it by the name the shared specification uses (src/common/urtc_can_ids.h)."""
+    value = read_define(path, "THIS_HARDWARE_ID")
+    if not value[:1].isdigit():
+        value = read_define(os.path.join(root, "src", "common", "urtc_can_ids.h"), value)
+    try:
+        number = int(value.rstrip("uUlL"), 0)
+    except ValueError:
+        raise SystemExit(f"generate_manifest.py: THIS_HARDWARE_ID in {path} is not a number ({value!r}) - manifest NOT written.") from None
+    return f"0x{number:08X}"
+
+
 def find_versioned_bin(fw_dir, prefix):
     """build_firmware.sh/.bat embed each binary's own version in its
     filename (e.g. URTC_MAIN_BOOTLOADER_v0.0.0.bin - same
@@ -146,25 +158,25 @@ def main():
     mb_maj, mb_min, mb_pat = (
         int(read_define(mb_h, f"BOOTLOADER_VERSION_{x}")) for x in ("MAJOR", "MINOR", "PATCH")
     )
-    mb_hwid = read_define(mb_h, "THIS_HARDWARE_ID")
+    mb_hwid = read_hardware_id(root, mb_h)
 
     ma_h = os.path.join(root, "src", "F303-master", "firmware_common.h")
     ma_maj, ma_min, ma_pat = (
         int(read_define(ma_h, f"FIRMWARE_VERSION_{x}")) for x in ("MAJOR", "MINOR", "PATCH")
     )
-    ma_hwid = read_define(ma_h, "THIS_HARDWARE_ID")
+    ma_hwid = read_hardware_id(root, ma_h)
 
     sb_h = os.path.join(root, "src", "F303-slave", "boot", "slaveboot_common.h")
     sb_maj, sb_min, sb_pat = (
         int(read_define(sb_h, f"BOOTLOADER_VERSION_{x}")) for x in ("MAJOR", "MINOR", "PATCH")
     )
-    sb_hwid = read_define(sb_h, "THIS_HARDWARE_ID")
+    sb_hwid = read_hardware_id(root, sb_h)
 
     sa_h = os.path.join(root, "src", "F303-slave", "slave_common.h")
     sa_maj, sa_min, sa_pat = (
         int(read_define(sa_h, f"FIRMWARE_VERSION_{x}")) for x in ("MAJOR", "MINOR", "PATCH")
     )
-    sa_hwid = read_define(sa_h, "THIS_HARDWARE_ID")
+    sa_hwid = read_hardware_id(root, sa_h)
 
     manifest = {
         "schema_version": 1,

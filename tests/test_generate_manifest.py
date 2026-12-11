@@ -1,11 +1,15 @@
 """Tests for generate_manifest.py: reproducible timestamps, image digests and the bootloader region size."""
+import contextlib
 import hashlib
 import importlib.util
+import io
+import json
 import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -73,6 +77,21 @@ class BootloaderRegionTests(unittest.TestCase):
         second = int(re.search(r"#define URTC_MASTER_METADATA_B_ADDR\s+0x([0-9A-Fa-f]+)UL", header).group(1), 16)
         self.assertEqual(second - 0x08000000, declared, "the code of the bootloader stops at the second metadata page")
         self.assertEqual(metadata - second, 0x800, "the two metadata pages are side by side")
+
+
+class HardwareIdTests(unittest.TestCase):
+    def test_every_component_and_sidecar_carries_the_number_of_its_board(self):
+        prefixes = ("URTC_MAIN_BOOTLOADER", "URTC_MAIN_FIRMWARE", "URTC_SLAVE_BOOTLOADER", "URTC_SLAVE_FIRMWARE")
+        with tempfile.TemporaryDirectory() as folder:
+            for prefix in prefixes:
+                (Path(folder) / f"{prefix}_v0.0.1.bin").write_bytes(prefix.encode())
+            with mock.patch.object(gm.sys, "argv", ["generate_manifest.py", str(ROOT), folder]), contextlib.redirect_stdout(io.StringIO()):
+                gm.main()
+            components = json.loads((Path(folder) / "firmware_manifest.json").read_text(encoding="utf-8"))["components"]
+            sidecars = {prefix: json.loads((Path(folder) / f"{prefix}_v0.0.1.bin.manifest.json").read_text(encoding="utf-8")) for prefix in prefixes}
+        expected = {"main_bootloader": "0x0303CC01", "main_application": "0x0303CC01", "slave_bootloader": "0x0303CB01", "slave_application": "0x0303CB01"}
+        self.assertEqual({key: comp["hardware_id"] for key, comp in components.items()}, expected)
+        self.assertEqual({sidecar["component"]: sidecar["hardware_id"] for sidecar in sidecars.values()}, expected)
 
 
 if __name__ == "__main__":

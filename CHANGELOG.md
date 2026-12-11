@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The manifest gives the hardware ID of the expansion slave bootloader as a number:** `firmware_manifest.json` and the manifest of that image held the text `URTC_HARDWARE_ID_SLAVE` instead of `0x0303CB01`.
+
 - **The rollback floor of the main bootloader is now 7:** the counter ledger holds the main image 0.5.4, signed with counter 7, and the official bootloader of the next version refuses an image with a lower counter when its metadata is lost. The expansion slave stays at 3. Boards already flashed are not touched.
 
 - **A black box chunk and a crash record now arrive whole:** they are answers of four and six frames and the chip has three transmit mailboxes, so the frames that did not fit were dropped. The head now waits for a free mailbox as it does for a thermal chunk, for a bounded number of tries (`URTC_CAN_TX_WAIT_SPINS`) and without touching the watchdog. Host tests with a bus that takes time to send; not yet run on a board.
