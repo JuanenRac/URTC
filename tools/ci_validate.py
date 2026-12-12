@@ -22,6 +22,7 @@ from _doc_policy import (
     check_scripts_do_not_activate_venv,
 )
 from _tracked_names import check_tracked_names
+from _profile_paths import check_profile_paths
 from _readme_parity import check_readme_section_parity
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -369,6 +370,9 @@ def main() -> int:
     if names_error:
 
         fail(names_error)
+    profile_error = check_profile_paths(ROOT)
+    if profile_error:
+        fail(profile_error)
     for readme_problem in check_readme_section_parity(ROOT):
         fail(readme_problem)
 

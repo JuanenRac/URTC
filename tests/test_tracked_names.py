@@ -23,7 +23,7 @@ rht = load("run_host_tests")
 
 class NameTests(unittest.TestCase):
     def test_names_that_come_from_an_untranslated_windows_path_are_found(self):
-        bad = ["C\uf03a/Users/x/host_tests_a", "C:/Users/x/b", "Users/juane/AppData/x", "C/Users/x", "docs/a:b.txt", "d\uf03a/x"]
+        bad = ["C\uf03a/Users/x/host_tests_a", "C:/Users/x/b", "Users/someone/AppData/x", "C/Users/x", "docs/a:b.txt", "d\uf03a/x"]
         self.assertEqual(tn.bad_names(bad), bad)
 
     def test_ordinary_names_are_fine(self):
