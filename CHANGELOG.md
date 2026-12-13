@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 - **No versioned file names a folder of a user profile:** `tools/ci_validate.py` now runs `tools/_profile_paths.py`, which fails when a text file under version control holds a path into the home folder of a person (`C:/Users/<name>/...`, the same with backslashes or seen from WSL), so a generated lock file, a spec or an example output cannot carry one again; placeholders such as `x` or `<workspace-root>` are fine. The tests are in `tests/test_profile_paths.py`.
 
 - **After a key rotation the main board no longer relaxes the version rule of the slave:** with `URTC_APP_VERSION_COMPAT_RELAY=1` (off by default) the stored rule was passed on although nothing in it says that the current key signed it. Once the metadata holds a rotation the slave stays strict and refuses an image without a patch number as a rollback. See `docs/VERSION_COMPAT.md`.
