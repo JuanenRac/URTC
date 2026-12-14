@@ -18,6 +18,8 @@ All notable changes to this project are documented here.
 
 ## [0.5.4] - Signed downgrade order, persistent key rotation, whole thermal chunks and a rollback floor
 
+- **The README files state the real number of Python tests (338).**
+
 - **A release build no longer fails on its own tests:** the test of the host-test gate took the switches of the build it ran inside, so `build_firmware.sh` with `URTC_CI=1` or `URTC_RELEASE=1` reported a failure.
 
 - **After a key rotation only the current key changes the board:** in a bootloader built with the rotation command, the signed commands that write the serial number and the version rule are accepted from the current key alone; the previous key, even inside its window, and the other keys of the table are answered as unknown. Without the rotation command (the default) nothing changes. Host tests.
