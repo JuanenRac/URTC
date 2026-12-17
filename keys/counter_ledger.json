@@ -8,6 +8,7 @@
     {"image": "MAIN", "version": "0.5.2", "counter": 5},
     {"image": "MAIN", "version": "0.5.3", "counter": 6},
     {"image": "MAIN", "version": "0.5.4", "counter": 7},
+    {"image": "MAIN", "version": "0.5.5", "counter": 8},
     {"image": "SLAVE", "version": "0.3.3", "counter": 3}
   ]
 }
