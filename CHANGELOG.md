@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The rollback floor of the main bootloader is now 8:** the counter ledger holds the main image 0.5.5, signed with counter 8, and the official bootloader of the next version refuses an image with a lower counter when its metadata is lost. The expansion slave stays at 3. Boards already flashed are not touched.
+
 ## [0.5.5] - Whole black box chunks, a rollback floor of 7 for the main bootloader and a strict slave version rule after a key rotation
 
 - **The type check of the tools passes with the pinned checker:** `tools/image_trust.py` no longer reuses one name for a text and a possibly empty answer, and the host-test gate test names its shell explicitly.
