@@ -24,7 +24,7 @@ def decide(env: dict) -> tuple[int, str]:
     prelude = 'PASS=0; WARN=0; FAIL=0; warn() { echo "WARN $1"; }; fail() { echo "FAIL $1"; }; command() { return 1; }; '
     prelude += "".join(f"export {name}={value}; " for name, value in env.items())
     clean = {name: value for name, value in os.environ.items() if name not in SWITCHES}   # the tests also run inside a build that sets them
-    done = subprocess.run([shutil.which("bash"), "-c", prelude + "\n" + step_1b()], capture_output=True, text=True, timeout=60, env=clean)
+    done = subprocess.run([str(shutil.which("bash")), "-c", prelude + "\n" + step_1b()], capture_output=True, text=True, timeout=60, env=clean)
     return done.returncode, done.stdout
 
 

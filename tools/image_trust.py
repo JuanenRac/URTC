@@ -210,9 +210,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "fingerprints":
             print("\n".join(fingerprints(doc, args.flavour)))
         else:
-            problem = check_binary(doc, Path(args.binary).read_bytes(), args.target, args.flavour)
-            if problem:
-                print("IMAGE_TRUST=FAIL " + problem, file=sys.stderr)
+            verdict = check_binary(doc, Path(args.binary).read_bytes(), args.target, args.flavour)
+            if verdict:
+                print("IMAGE_TRUST=FAIL " + verdict, file=sys.stderr)
                 return 1
             print("IMAGE_TRUST=PASS the bootloader holds the " + args.flavour + " table")
         return 0
