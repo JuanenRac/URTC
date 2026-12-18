@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/keys.py: the registry is well formed, every embedding in this repository matches it, and a different key is noticed."""
 import importlib.util
 import sys

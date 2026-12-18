@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/release_sign.py: the standard-library Ed25519 verifier and the release signature."""
 import importlib.util
 import tempfile

@@ -1,3 +1,4 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // =============================================================================
 // URTC - closed list of the expansion slave's application registers that the
 // CAN bridge (0x220 write, 0x221 read) may reach. Plain C99 with no STM32 HAL

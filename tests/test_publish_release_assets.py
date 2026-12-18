@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/publish_release_assets.py (release asset list and checks)."""
 import hashlib
 import importlib.util

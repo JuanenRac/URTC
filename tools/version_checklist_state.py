@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # =============================================================================
 # URTC - tools/version_checklist_state.py
-# Copyright (C) 2026 JuanenRac (Electro Hobby 3D)
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # GPL-3.0-or-later - see LICENSE
 # =============================================================================
 """Keeps the "current state" block of VERSION_CHECKLIST.txt in step with the project manifest.

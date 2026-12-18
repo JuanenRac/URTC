@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """firmware_signing.py: the main bootloader holds no key; the build only picks which public trust table it is compiled with."""
 import sys
 import unittest

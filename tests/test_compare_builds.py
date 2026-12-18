@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/compare_builds.py: the images of the two build scripts are compared byte by byte."""
 import sys
 import tempfile

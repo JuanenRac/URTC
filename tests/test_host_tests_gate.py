@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """A CI run or a release build that cannot run the host tests fails; the switch that skips them carries the name of this project."""
 import os
 import re

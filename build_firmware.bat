@@ -6,7 +6,7 @@ REM Script    : build_firmware.bat
 REM Purpose   : Incremental firmware build and versioned artifact packaging workflow.
 REM Author    : JuanenRac (Electro Hobby 3D)
 REM Email     : electrohobby3d@gmail.com
-REM Copyright : (C) 2026 JuanenRac
+REM Copyright : (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 REM License   : GPL-3.0-or-later - see LICENSE
 REM *****************************************************************************
 REM HYDRA_UMC_SCRIPT_STANDARD_HEADER_END

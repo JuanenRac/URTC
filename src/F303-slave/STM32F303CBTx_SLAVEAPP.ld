@@ -1,3 +1,4 @@
+/* Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com> */
 /* Linker script for URTC Expansion Slave application firmware -
  * STM32F303CBT6
  * Flash region: 0x08005000, 54KB - this is slaveboot_common.h's own

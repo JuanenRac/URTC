@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The generated block of VERSION_CHECKLIST.txt follows the manifest and leaves the hand-written text alone."""
 import importlib.util
 import sys

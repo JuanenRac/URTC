@@ -1,3 +1,4 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // =============================================================================
 // URTC - when a bootloader that is listening goes back to a valid application.
 // Plain C99 with no STM32 HAL dependency, so tests/test_boot_return.c exercises exactly the decision the bootloader makes.

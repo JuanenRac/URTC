@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # =============================================================================
 # bump_version.py - increment ONE component's own version macros (bootloader
 # OR application) in its header, in place, before that component gets

@@ -1,3 +1,4 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // =============================================================================
 // URTC - how the bootloader of the master knows that it was entered on purpose.
 // Plain C99 with no STM32 HAL dependency (the register is a macro the including

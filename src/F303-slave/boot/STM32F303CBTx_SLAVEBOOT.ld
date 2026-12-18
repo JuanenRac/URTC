@@ -1,3 +1,4 @@
+/* Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com> */
 /* Linker script for URTC Expansion Slave bootloader - STM32F303CBT6
  * Flash region: 0x08000000, 18KB (bootloader slot - see
  * slaveboot_common.h's own MAIN_APP_ADDR=0x08005000 /

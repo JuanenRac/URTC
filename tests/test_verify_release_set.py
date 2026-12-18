@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/verify_release_set.py: what the release workflow accepts from the signed files the maintainer uploads.
 
 A throwaway Ed25519 key stands in for the key of the releases (the real one is never read by a test).

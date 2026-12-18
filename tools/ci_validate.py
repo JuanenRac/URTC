@@ -22,6 +22,7 @@ from _doc_policy import (
     check_scripts_do_not_activate_venv,
 )
 from _tracked_names import check_tracked_names
+from _file_headers import check_file_headers
 from _profile_paths import check_profile_paths
 from _readme_parity import check_readme_section_parity
 
@@ -373,6 +374,9 @@ def main() -> int:
     profile_error = check_profile_paths(ROOT)
     if profile_error:
         fail(profile_error)
+    header_error = check_file_headers(ROOT)
+    if header_error:
+        fail(header_error)
     for readme_problem in check_readme_section_parity(ROOT):
         fail(readme_problem)
 

@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The release workflow (.github/workflows/release.yml): it only verifies and publishes what was signed on the maintainer's machine.
 
 These are text checks on the file (no YAML library is needed), written so that a later edit cannot quietly widen who can start the job, give it a signing key or publish something that was not verified.

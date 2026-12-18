@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/changelog_section.py (the notes of a release come from the CHANGELOG)."""
 import importlib.util
 import subprocess

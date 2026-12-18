@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/image_trust.py: the public trust-table source is well formed, its table has the documented bytes, and a binary is checked against it."""
 import copy
 import importlib.util

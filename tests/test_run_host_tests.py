@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/run_host_tests.py is the one list of host C suites: every tests/test_*.c is in it and every file it names exists."""
 import importlib.util
 import os

@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The model of the expansion slave's bootloader (tools/slave_bootloader_twin.py): its scenarios, and the checks that hold it to the C it was written from.
 
 A model that drifts from the source is worse than none, so the numbers it repeats (layout, registers, status codes, versions, timeouts) are read back from the C

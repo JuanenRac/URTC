@@ -1,3 +1,4 @@
+/* Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com> */
 /* Linker script for URTC bootloader - STM32F303CCT6
  * Flash region: 0x08000000, 28KB of code. The last 4KB of the 32KB slot in
  * front of MAIN_APP_ADDR=0x08008000 / BACKUP_APP_ADDR=0x08024000 (see

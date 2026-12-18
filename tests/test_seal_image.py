@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/seal_image.py and the places that make it work: the slot the firmware emits, the linker section at the fixed offset and the call in the build scripts."""
 import importlib.util
 import re
