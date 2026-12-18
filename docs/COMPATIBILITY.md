@@ -6,7 +6,7 @@ Protocol version **2** (identifiers, layouts and magic payloads of `spec/can_pro
 
 | Project | Kind | Version | Shared code |
 |---|---|---|---|
-| Tool head firmware (`URTC`) | firmware | 0.5.5 (main firmware 0.5.5, main bootloader 0.5.7, slave firmware 0.3.3, slave bootloader 0.3.8) | 0.3.6 |
+| Tool head firmware (`URTC`) | firmware | 0.5.6 (main firmware 0.5.6, main bootloader 0.5.8, slave firmware 0.3.3, slave bootloader 0.3.8) | 0.3.6 |
 | Flasher (`URTC-FLASHER`) | program | 0.6.5 | 0.3.6 |
 | Gateway in front of the bus (`URTC-GATEWAY`) | program | 0.1.4 | 0.3.6 |
 | Tester (`URTC-TESTER`) | program | 0.6.4 | 0.3.6 |
@@ -16,6 +16,6 @@ Protocol version **2** (identifiers, layouts and magic payloads of `spec/can_pro
 | Vision tool (`URTC-VISION-TOOL`) | firmware | 0.2.5 | 0.3.6 |
 | Documentation generator (`URTC-DOCS`) | program | 0.2.2 | - |
 | Shared tools (`URTC-DEVTOOLS`) | library | 0.1.1 | - |
-| Shared protocol and code (`URTC-COMMON`) | library | 0.3.6 | 0.3.6 |
+| Shared protocol and code (`URTC-COMMON`) | library | 0.3.7 | 0.3.7 |
 
 Every project listed speaks the protocol version above; "Shared code" is the version of URTC-COMMON that the protocol code of the project is a checked copy of (its other copies, such as texts and dialogs, are refreshed on their own).
