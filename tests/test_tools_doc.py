@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The tool table of docs/TOOLS.TXT: the block between the markers must be the text its marker was written for, and the prose must
 keep the numbers of the sections in the order of the identifiers."""
 import hashlib

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """
 Datos reales de las 25 herramientas URTC, verificados contra:
 docs/TOOLS.TXT, docs/PINOUT_CONNECTORS.TXT, docs/CANBUS.TXT, docs/EXPANSION.TXT

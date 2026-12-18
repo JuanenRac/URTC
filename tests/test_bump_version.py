@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Boundary tests for the firmware odometer in bump_version.py.
 
 Firmware keeps its own three-component odometer: it must keep working

@@ -1,3 +1,4 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // =============================================================================
 // URTC - version wire helpers shared by the main/slave bootloaders and the
 // main application. Plain C99 with no STM32 HAL dependency, so

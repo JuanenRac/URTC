@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for generate_manifest.py: reproducible timestamps, image digests and the bootloader region size."""
 import contextlib
 import hashlib

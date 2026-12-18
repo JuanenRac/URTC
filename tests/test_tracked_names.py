@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/_tracked_names.py and for the WSL path translation of tools/run_host_tests.py."""
 import importlib.util
 import subprocess

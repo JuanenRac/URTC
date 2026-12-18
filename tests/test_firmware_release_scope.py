@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Tests for tools/firmware_release_scope.py: a firmware release is not justified by document-only changes."""
 import importlib.util
 import subprocess

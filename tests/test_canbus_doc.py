@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The generated reference of docs/CANBUS.TXT: a block between the markers must be the text its marker was written for."""
 import hashlib
 import re

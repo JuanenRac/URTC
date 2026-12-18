@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The release-candidate build (.github/workflows/firmware-rc.yml): it compiles with the official trust table, holds no secret and keeps the build for days only.
 
 These are text checks on the file (no YAML library is needed), written so that a later edit cannot quietly give the build a key, drop the second copy that

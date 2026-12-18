@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 name: CodeQL
 
 # Findings are warnings in the Security tab; this workflow is not part of the

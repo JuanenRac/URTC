@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/check_image_versions.py: the version inside an application image is the one its name and the manifest state."""
 import json
 import sys

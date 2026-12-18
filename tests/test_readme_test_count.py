@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The test count in the At a glance table and in the badge of the eight READMEs is the number of tests this suite really has."""
 import json
 import re

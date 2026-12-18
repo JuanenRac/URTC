@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The fuzzer of the virtual board: it passes on the real receive path and it notices each kind of misbehaviour."""
 import importlib.util
 import sys

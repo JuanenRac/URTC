@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The twin of the bootloader: the real C of the master's bootloader behind an SLCAN-style port, driven the way a flashing tool drives it."""
 import contextlib
 import importlib.util

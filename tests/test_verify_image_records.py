@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """tools/verify_image_records.py: a release set is accepted only when every image signature record verifies with no key, for the image next to it.
 
 The keys here are throwaway: the seed of the real image-signing key is never read by a test.

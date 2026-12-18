@@ -16,7 +16,7 @@ REM Script    : build-test.bat
 REM Purpose   : Non-mutating build validation; manifest and CHANGELOG stay unchanged.
 REM Author    : JuanenRac (Electro Hobby 3D)
 REM Email     : electrohobby3d@gmail.com
-REM Copyright : (C) 2026 JuanenRac
+REM Copyright : (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 REM License   : GPL-3.0-or-later - see LICENSE
 REM *****************************************************************************
 REM HYDRA_UMC_SCRIPT_STANDARD_HEADER_END

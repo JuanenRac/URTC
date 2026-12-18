@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The manifest's evidence level: validated, and required for the established label on the tool platform."""
 import contextlib
 import importlib.util

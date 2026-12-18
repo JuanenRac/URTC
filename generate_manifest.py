@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 # =============================================================================
 # generate_manifest.py - Regenerate firmware/firmware_manifest.json
 #

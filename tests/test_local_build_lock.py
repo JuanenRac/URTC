@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """Nothing here compiles: the lock on builds that run on the machine of the developer (tools/local_build.py) is what is under test."""
 import contextlib
 import importlib.util

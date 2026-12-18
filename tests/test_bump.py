@@ -1,3 +1,4 @@
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 """The explicit bump command: raising a version is a separate step, and compiling never does it."""
 import json
 import re
