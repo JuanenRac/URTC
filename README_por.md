@@ -40,7 +40,7 @@
 
 | | |
 |---|---|
-| Versão | `0.5.5` |
+| Versão | `0.5.6` |
 | Maturidade | Funcional |
 | Testes | 345 (`python -m unittest discover -s tests`), mais 89 suites C no anfitrião (ctest) |
 | Tecnologia | STM32F303 / bxCAN / 25 tool profiles |
