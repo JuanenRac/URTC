@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The datasheets of other companies are no longer kept in the tree:** the 25 PDF files of `PCB/datasheet/` and `docs/datasheet/` are removed (they stay in the history), the source map and the Repository Structure of the eight READMEs no longer list them, and the part numbers in the bills of materials and the pinout notes still name the datasheet to download from its maker.
+
 - **The copy of the compatibility table is current:** `docs/COMPATIBILITY.md` is refreshed from URTC-COMMON 0.3.6, so it lists the shared development tools too, and the nightly comparison of the shared code passes again.
 
 - **A firmware release is no longer justified by document-only changes:** `tools/firmware_release_scope.py` compares the changes since the last tag (or a given base) and exits 1 when only documents changed (texts, pictures, hardware drawings, licences) and 0 when anything else did. A path counts as a document only when it matches a known pattern, so an unclassified path counts as a change of the firmware and a release is never skipped by mistake; an unreadable base exits 2. The tests are in `tests/test_firmware_release_scope.py`.

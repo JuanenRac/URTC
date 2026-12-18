@@ -446,7 +446,7 @@ URTC/
 ├── 3D/                                                3D-Modelle
 ├── ani/                                               die Animationen des OLED
 ├── keys/                                              nur öffentliche Schlüssel, nie ein privater
-├── docs/                                              CAN-Protokoll, Pinbelegungen, Signierung, Bedrohungsmodell, Datenblätter
+├── docs/                                              CAN-Protokoll, Pinbelegungen, Signierung, Bedrohungsmodell
 ├── tests/                                             89 C-Host-Testsuiten
 ├── tools/                                             Host-Testläufer, Release-Werkzeuge, gemeinsame Prüfungen
 ├── images/                                            Banner und Bilder dieses READMEs
