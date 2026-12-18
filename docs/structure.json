@@ -146,14 +146,14 @@
         {
           "name": "docs/",
           "desc": {
-            "en": "CAN protocol, pinouts, signing, threat model, datasheets",
-            "es": "protocolo CAN, patillajes, firma, modelo de amenazas, hojas de datos",
-            "de": "CAN-Protokoll, Pinbelegungen, Signierung, Bedrohungsmodell, Datenblätter",
-            "fr": "protocole CAN, brochages, signature, modèle de menaces, fiches techniques",
-            "it": "protocollo CAN, piedinature, firma, modello delle minacce, datasheet",
-            "zh": "CAN 协议、引脚、签名、威胁模型、数据手册",
-            "ja": "CAN プロトコル、ピン配置、署名、脅威モデル、データシート",
-            "pt": "protocolo CAN, pinagens, assinatura, modelo de ameaças, folhas de dados"
+            "en": "CAN protocol, pinouts, signing, threat model",
+            "es": "protocolo CAN, patillajes, firma, modelo de amenazas",
+            "de": "CAN-Protokoll, Pinbelegungen, Signierung, Bedrohungsmodell",
+            "fr": "protocole CAN, brochages, signature, modèle de menaces",
+            "it": "protocollo CAN, piedinature, firma, modello delle minacce",
+            "zh": "CAN 协议、引脚、签名、威胁模型",
+            "ja": "CAN プロトコル、ピン配置、署名、脅威モデル",
+            "pt": "protocolo CAN, pinagens, assinatura, modelo de ameaças"
           }
         },
         {

@@ -462,7 +462,7 @@ URTC/
 ├── 3D/                                                modèles 3D
 ├── ani/                                               les animations de l'OLED
 ├── keys/                                              uniquement des clés publiques, jamais une privée
-├── docs/                                              protocole CAN, brochages, signature, modèle de menaces, fiches techniques
+├── docs/                                              protocole CAN, brochages, signature, modèle de menaces
 ├── tests/                                             89 suites de tests hôte en C
 ├── tools/                                             lanceur de tests hôte, outils de release, contrôles partagés
 ├── images/                                            bannière et images de ce README

@@ -460,7 +460,7 @@ URTC/
 ├── 3D/                                                modelos 3D
 ├── ani/                                               as animações do OLED
 ├── keys/                                              só chaves públicas, nunca uma privada
-├── docs/                                              protocolo CAN, pinagens, assinatura, modelo de ameaças, folhas de dados
+├── docs/                                              protocolo CAN, pinagens, assinatura, modelo de ameaças
 ├── tests/                                             89 conjuntos de testes de host em C
 ├── tools/                                             executor de testes de host, ferramentas de release, verificações partilhadas
 ├── images/                                            faixa e imagens deste README

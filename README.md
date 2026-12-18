@@ -455,7 +455,7 @@ URTC/
 ├── 3D/                                                3D models
 ├── ani/                                               the animations of the OLED
 ├── keys/                                              public keys only, never a private one
-├── docs/                                              CAN protocol, pinouts, signing, threat model, datasheets
+├── docs/                                              CAN protocol, pinouts, signing, threat model
 ├── tests/                                             89 C host test suites
 ├── tools/                                             host test runner, release tools, shared checks
 ├── images/                                            banner and the pictures of this README
