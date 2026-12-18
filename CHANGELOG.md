@@ -5,7 +5,9 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 - **The copy of the shared code of the image records is current:** `tools/image_record/` is refreshed from URTC-COMMON 0.3.7 (only its version number changes).
+
 - **Every source file names its author and contact address:** the header of the source files, scripts and workflows carries `Copyright (C) 2026 JuanenRac (Electro Hobby 3D)` with the address (only that line changes; code of other makers, generated files and the copies of the shared code are left as they are), and `tools/ci_validate.py` runs the new `tools/_file_headers.py`, which fails when a file lacks it (`--fix` writes it). Tests in `tests/test_file_headers.py`.
+
 ## [0.5.6] - A rollback floor of 8 for the main bootloader, a check for releases that only change documents and no datasheets of other companies in the tree
 
 - **The lock of the shared development tools follows URTC-DEVTOOLS 0.1.1 and lists the profile path check:** `tools/devtools.lock.json` names the new version, no longer lists `dashboard-dispatch.yml` and carries the line of `tools/_profile_paths.py`, now one of the shared files, so the check of the shared tools finds an edited copy of it.
