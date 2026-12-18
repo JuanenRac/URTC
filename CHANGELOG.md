@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The copy of the compatibility table is current:** `docs/COMPATIBILITY.md` is refreshed from URTC-COMMON 0.3.6, so it lists the shared development tools too, and the nightly comparison of the shared code passes again.
+
 - **A firmware release is no longer justified by document-only changes:** `tools/firmware_release_scope.py` compares the changes since the last tag (or a given base) and exits 1 when only documents changed (texts, pictures, hardware drawings, licences) and 0 when anything else did. A path counts as a document only when it matches a known pattern, so an unclassified path counts as a change of the firmware and a release is never skipped by mistake; an unreadable base exits 2. The tests are in `tests/test_firmware_release_scope.py`.
 
 - **The rollback floor of the main bootloader is now 8:** the counter ledger holds the main image 0.5.5, signed with counter 8, and the official bootloader of the next version refuses an image with a lower counter when its metadata is lost. The expansion slave stays at 3. Boards already flashed are not touched.
