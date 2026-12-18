@@ -25,6 +25,7 @@ import json
 import subprocess
 import sys
 from pathlib import PurePosixPath
+from typing import Any
 
 DOC_SUFFIXES = {".md", ".txt", ".jpg", ".jpeg", ".png", ".svg", ".gif", ".pdf"}
 DOC_ROOT_FOLDERS = {"images", "ani", "3D", "PCB", "BOM"}
@@ -49,7 +50,7 @@ def is_document(path: str) -> bool:
     return False
 
 
-def classify(paths: list[str]) -> dict[str, object]:
+def classify(paths: list[str]) -> dict[str, Any]:
     """Splits `paths` into documents and the rest; `release` is True when the rest is not empty."""
     clean = [p.strip() for p in paths if p.strip()]
     docs = [p for p in clean if is_document(p)]
