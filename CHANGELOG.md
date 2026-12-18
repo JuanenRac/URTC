@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The lock of the shared development tools follows URTC-DEVTOOLS 0.1.1 and lists the profile path check:** `tools/devtools.lock.json` names the new version, no longer lists `dashboard-dispatch.yml` and carries the line of `tools/_profile_paths.py`, now one of the shared files, so the check of the shared tools finds an edited copy of it.
+
 - **The datasheets of other companies are no longer kept in the tree:** the 25 PDF files of `PCB/datasheet/` and `docs/datasheet/` are removed (they stay in the history), the source map and the Repository Structure of the eight READMEs no longer list them, and the part numbers in the bills of materials and the pinout notes still name the datasheet to download from its maker.
 
 - **The copy of the compatibility table is current:** `docs/COMPATIBILITY.md` is refreshed from URTC-COMMON 0.3.6, so it lists the shared development tools too, and the nightly comparison of the shared code passes again.
