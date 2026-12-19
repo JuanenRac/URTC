@@ -218,6 +218,11 @@ table: it can raise the compiled floor of the counter and mark a key revoked
 the table holds the current and the next key; release with the current one
 until the fleet has the bootloader that holds the next one.
 
+For the image of the expansion slave the application of the main board accepts
+one key only: the one a rotation names, else the current one of the table. The
+next key does not vouch for a slave image until it is in force
+(docs/SLAVE_BOOT_CONFIRMATION.md).
+
 Signed rotation command (off by default). A bootloader built with
 URTC_BL_ROTATION_COMMAND=1 trusts only the current key of its table until the
 host sends a 100-byte command on 0x7EC (15 chunks, the high bit of the index
