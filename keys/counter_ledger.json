@@ -10,6 +10,7 @@
     {"image": "MAIN", "version": "0.5.4", "counter": 7},
     {"image": "MAIN", "version": "0.5.5", "counter": 8},
     {"image": "MAIN", "version": "0.5.6", "counter": 9},
+    {"image": "MAIN", "version": "0.5.7", "counter": 10},
     {"image": "SLAVE", "version": "0.3.3", "counter": 3}
   ]
 }
