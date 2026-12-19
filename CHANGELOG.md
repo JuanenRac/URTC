@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- **The rollback counter ledger records 0.5.6:** `keys/counter_ledger.json` adds counter 9 for the MAIN image of 0.5.6, so the next release must carry a higher one.
+- **The rollback counter ledger records 0.5.6:** `keys/counter_ledger.json` adds counter 9 for the MAIN image of 0.5.6, so the next release must carry a higher one. The rollback floor of the official main bootloader goes up with it (`min_counter` 9), so a bootloader built from now on refuses an image older than 0.5.6.
 
 - **The copy of the shared code of the image records is current:** `tools/image_record/` is refreshed from URTC-COMMON 0.3.7 (only its version number changes).
 
