@@ -5,6 +5,9 @@ All notable changes to this project are documented here.
 ## [Unreleased]
 
 - **A key left behind by a rotation no longer vouches for an image of the expansion slave:** the main board confirmed a slave image signed with any key of the trust table that was not revoked, also after a rotation had retired it. It still accepts the current and the next key of the table, as the bootloader does for its own images; once the metadata pages hold a rotation that names a key the table has not revoked, it accepts that key alone. The bootloaders, the keys and the rollback counters do not change. Host tests in `tests/test_can_slavebridge.c`; not run on a board. See `docs/SLAVE_BOOT_CONFIRMATION.md`.
+- **The copy of the compatibility table is current:** `docs/COMPATIBILITY.md` is taken again from URTC-COMMON, with the versions the repositories of the family are at.
+
+- **Only the key in force vouches for an image of the expansion slave:** the main board confirmed a slave image signed with any key of the trust table that was not revoked, also the reserved next one or a key left behind by a rotation. It now keeps one key: the one the metadata pages name after a rotation (when the table holds it and it is not revoked), else the one the table marks as current; a table with neither confirms nothing. The next key vouches for a slave image only once a rotation names it or a new bootloader table makes it current. The bootloaders, the keys and the rollback counters do not change. Host tests in `tests/test_can_slavebridge.c`; not run on a board. See `docs/SLAVE_BOOT_CONFIRMATION.md`.
 
 - **The rollback counter ledger records 0.5.6:** `keys/counter_ledger.json` adds counter 9 for the MAIN image of 0.5.6, so the next release must carry a higher one. The rollback floor of the official main bootloader goes up with it (`min_counter` 9), so a bootloader built from now on refuses an image older than 0.5.6.
 
