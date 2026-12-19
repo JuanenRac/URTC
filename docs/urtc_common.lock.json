@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.7",
+  "urtc_common_version": "0.3.8",
   "files": {
     "COMPATIBILITY.md": {
       "from": "docs/COMPATIBILITY.md",
-      "sha256": "20691a12cdcc44296d12b9221caf48adcfb9598a4bf7360cbe04d311d609d6b1"
+      "sha256": "a6710c0f0e221b6ac4ff73a0149d6944b5db14cbe821f0160cf66ff2ab03dd8a"
     }
   }
 }
