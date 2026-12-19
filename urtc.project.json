@@ -3,7 +3,7 @@
   "ecosystem": "URTC",
   "name": "URTC",
   "version": "0.5.7",
-  "min_common": "0.3.6",
+  "min_common": "0.3.8",
   "role": "firmware",
   "stack": "firmware-c",
   "technologies": [
