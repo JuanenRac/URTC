@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.7] - Only the key in force vouches for an image of the expansion slave
+
+- **The copies of the shared code are taken from URTC-COMMON 0.3.8:** the compatibility table in `docs/` and `tools/image_record/`, where only the version number changes.
+
 - **A key left behind by a rotation no longer vouches for an image of the expansion slave:** the main board confirmed a slave image signed with any key of the trust table that was not revoked, also after a rotation had retired it. It still accepts the current and the next key of the table, as the bootloader does for its own images; once the metadata pages hold a rotation that names a key the table has not revoked, it accepts that key alone. The bootloaders, the keys and the rollback counters do not change. Host tests in `tests/test_can_slavebridge.c`; not run on a board. See `docs/SLAVE_BOOT_CONFIRMATION.md`.
 - **The copy of the compatibility table is current:** `docs/COMPATIBILITY.md` is taken again from URTC-COMMON, with the versions the repositories of the family are at.
 
