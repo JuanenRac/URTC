@@ -338,7 +338,8 @@ static void rotate_to(const uint8_t *key)
     urtc_rot_record_pack(id, 1u, 1000u, page + URTC_ROT_ANNEX_OFFSET);
 }
 
-// Only the key in force of the table vouches: the one a rotation names, else the current one. The image of the test is signed with the development key.
+// The current and the next key of the table vouch, never a revoked one; after a rotation only the key it names. The image of the test is signed with the
+// development key.
 static void key_in_force_tests(int *failures)
 {
     const BootSigCase *slave = &BOOT_SIG_CASES[SLAVE_CASE];
@@ -346,16 +347,21 @@ static void key_in_force_tests(int *failures)
     const uint8_t *dev = BOOT_SIG_PUBLIC_DEV, *other = BOOT_SIG_PUBLIC_OTHER, *third = BOOT_SIG_PUBLIC_THIRD;
     static const struct { uint8_t count, key_a_is_dev, flags_a, flags_b, rotated, accepted, kept; const char *what; } cases[] = {
         // rotated: 0 none, 1 to the signing key, 2 to the other key of the table, 3 to a key the table does not hold
-        { 2, 1, 1, 2, 0, 1, 1, "signed with the current key: confirmed" },
-        { 2, 0, 2, 1, 0, 1, 1, "the current key is found wherever the table puts it" },
-        { 2, 1, 2, 1, 0, 0, 1, "signed with the next key of the table: refused" },
+        { 2, 1, 1, 2, 0, 1, 2, "signed with the current key: confirmed" },
+        { 2, 0, 2, 1, 0, 1, 2, "the current key is found wherever the table puts it" },
+        { 2, 1, 2, 1, 0, 1, 2, "signed with the next key of the table: confirmed" },
         { 2, 1, 4, 1, 0, 0, 1, "signed with a revoked key: refused" },
-        { 1, 1, 2, 0, 0, 0, 0, "a table with no current key confirms nothing" },
+        { 1, 1, 2, 0, 0, 1, 1, "a table with only a next key confirms with it" },
+        { 1, 1, 4, 0, 0, 0, 0, "a table with every key revoked confirms nothing" },
         { 1, 1, 4, 0, 1, 0, 0, "a rotation does not bring back a revoked key" },
+        { 2, 1, 4, 1, 1, 0, 1, "a rotation that names a revoked key is ignored and that key stays refused" },
+        { 2, 1, 1, 4, 2, 1, 1, "a rotation that names a revoked key is ignored and the current key still vouches" },
         { 2, 1, 2, 1, 1, 1, 1, "after a rotation to the next key, its images are confirmed" },
         { 2, 1, 1, 2, 2, 0, 1, "after a rotation, the key left behind is refused" },
-        { 2, 1, 1, 2, 3, 1, 1, "a rotation to a key the table no longer holds is ignored" },
-        { 2, 1, 1, 2, 1, 1, 1, "a rotation that names the current key changes nothing" },
+        { 2, 1, 2, 1, 2, 0, 1, "after a rotation that names the current key, the next one is not in force" },
+        { 2, 1, 1, 2, 1, 1, 1, "after a rotation that names the current key, its images are confirmed" },
+        { 2, 1, 1, 2, 3, 1, 2, "a rotation to a key the table no longer holds is ignored" },
+        { 2, 1, 2, 1, 3, 1, 2, "a rotation to a key the table no longer holds leaves the next key in force" },
     };
     uint8_t table[100];
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
@@ -372,7 +378,7 @@ static void key_in_force_tests(int *failures)
     rotate_to(other);
     master_metadata[1][URTC_ROT_ANNEX_OFFSET + 5] ^= 0x01;
     clear(); play(slave, good);
-    TEST_ASSERT(find_write(0x0A) >= 0, "a damaged rotation record is ignored: the current key of the table vouches");
+    TEST_ASSERT(SlaveAttest_KeyCount() == 2 && find_write(0x0A) >= 0, "a damaged rotation record is ignored: the current and the next key of the table vouch");
     memset(master_metadata, 0xFF, sizeof master_metadata);
     table_in_use = 0;
 }
