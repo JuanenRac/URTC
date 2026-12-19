@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The rollback counter ledger records 0.5.6:** `keys/counter_ledger.json` adds counter 9 for the MAIN image of 0.5.6, so the next release must carry a higher one.
+
 - **The copy of the shared code of the image records is current:** `tools/image_record/` is refreshed from URTC-COMMON 0.3.7 (only its version number changes).
 
 - **Every source file names its author and contact address:** the header of the source files, scripts and workflows carries `Copyright (C) 2026 JuanenRac (Electro Hobby 3D)` with the address (only that line changes; code of other makers, generated files and the copies of the shared code are left as they are), and `tools/ci_validate.py` runs the new `tools/_file_headers.py`, which fails when a file lacks it (`--fix` writes it). Tests in `tests/test_file_headers.py`.
