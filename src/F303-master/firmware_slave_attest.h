@@ -5,7 +5,7 @@
 // =============================================================================
 // The slave bootloader has no room for an Ed25519 verifier, so the master verifies for it (docs/SLAVE_BOOT_CONFIRMATION.md). While the host updates the slave
 // through the CAN bridge, this module hashes the image bytes the bridge relays (SHA-256, streaming), collects the 76-byte signature record (0x21A) and, at the
-// end of the update, checks the record under the key in force of the trust table of the master's own bootloader. Only then does it build the tag that confirms the
+// end of the update, checks the record under the keys in force of the trust table of the master's own bootloader. Only then does it build the tag that confirms the
 // image to the slave (urtc_slave_confirm.h). Nothing here touches flash or the bus: the bridge does the I2C and passes the bytes in, which is what lets the
 // host tests drive it.
 #ifndef FIRMWARE_SLAVE_ATTEST_H
@@ -25,10 +25,10 @@
 // Where the trust table of the master's bootloader sits in flash (the linker script of the bootloader places it at 0x200 of the binary).
 #define SLAVE_ATTEST_TRUST_TABLE_ADDR 0x08000200UL
 
-// The key that vouches for a slave image, taken from a trust table (same rules as the bootloader's Trust_Parse: "TKEY", schema 1, CRC-32, key ids that are
-// the hash of their keys, revoked keys never used). Exactly one key is kept: the one `rotated_id` names (8 bytes, NULL when there was no rotation) when the table
-// holds it and it is not revoked, else the one marked current. The other keys of the table (the reserved next one, a retired one) vouch for nothing. Returns 1,
-// or 0 for a closed table, a table with no key in force or any doubt, in which case nothing is ever confirmed.
+// The keys that vouch for a slave image, taken from a trust table (same rules as the bootloader's Trust_Parse: "TKEY", schema 1, CRC-32, key ids that are
+// the hash of their keys, revoked keys never used): the current and the next one. When `rotated_id` (8 bytes, NULL when there was no rotation) names a key that
+// the table holds and has not revoked, that key alone: the other one is retired or not yet in force. Returns how many keys are kept, 0 for a closed table, a
+// table with every key revoked or any doubt, in which case nothing is ever confirmed.
 uint8_t SlaveAttest_SetKeysFromTable(const uint8_t *table, uint32_t available, const uint8_t *rotated_id);
 // The same, with the rotation read (never written) from the metadata pages of the master (urtc_rotation_annex.h).
 uint8_t SlaveAttest_SetKeysFromBootloader(const uint8_t *table, uint32_t available, const UrtcMetaAbOps *pages);
@@ -53,7 +53,7 @@ uint32_t SlaveAttest_Counter(void);
 // After a successful Verify: the 32-byte confirmation for the session whose nonce the slave published in REG_CHALLENGE. Returns 0 when Verify did not succeed.
 uint8_t SlaveAttest_Tag(const uint8_t nonce[16], uint8_t tag[32]);
 
-// Loads the key in force from the trust table and the metadata pages of the master's bootloader (firmware_slave_attest_flash.c); the bridge calls it at the start of every update.
+// Loads the keys in force from the trust table and the metadata pages of the master's bootloader (firmware_slave_attest_flash.c); the bridge calls it at the start of every update.
 void SlaveAttest_LoadTrustFromBootloader(void);
 
 // Plain SHA-256 of a buffer, exported for the tests (the module has its own, the application has no other).

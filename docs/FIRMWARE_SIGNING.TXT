@@ -219,8 +219,8 @@ the table holds the current and the next key; release with the current one
 until the fleet has the bootloader that holds the next one.
 
 For the image of the expansion slave the application of the main board accepts
-one key only: the one a rotation names, else the current one of the table. The
-next key does not vouch for a slave image until it is in force
+the current and the next key of the table, never a revoked one. Once a rotation
+is stored, it accepts only the key that the rotation names
 (docs/SLAVE_BOOT_CONFIRMATION.md).
 
 Signed rotation command (off by default). A bootloader built with
