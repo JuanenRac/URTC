@@ -8,6 +8,7 @@
 #include "firmware_slave_attest.h"
 #include "urtc_auth.h"
 #include "urtc_can_ids.h"
+#include "urtc_rotation_annex.h"
 #include "urtc_slave_confirm.h"
 #include "urtc_version_wire.h"
 
@@ -113,8 +114,9 @@ static uint32_t table_crc32(const uint8_t *data, uint32_t length)
     return crc ^ 0xFFFFFFFFu;
 }
 
-// Same rules as Trust_Parse in the bootloader (boot/bootloader_trust.c): any doubt closes the table.
-uint8_t SlaveAttest_SetKeysFromTable(const uint8_t *table, uint32_t available)
+// Same rules as Trust_Parse in the bootloader (boot/bootloader_trust.c): any doubt closes the table. Of its keys only the one in force is kept: the one the
+// rotation names, else the one the table marks as current.
+uint8_t SlaveAttest_SetKeysFromTable(const uint8_t *table, uint32_t available, const uint8_t *rotated_id)
 {
     trusted_count = 0;
     memset(trusted_keys, 0, sizeof trusted_keys);
@@ -125,6 +127,8 @@ uint8_t SlaveAttest_SetKeysFromTable(const uint8_t *table, uint32_t available)
     if (available < size) return 0;
     uint32_t stored = (uint32_t)table[size - 4u] | ((uint32_t)table[size - 3u] << 8) | ((uint32_t)table[size - 2u] << 16) | ((uint32_t)table[size - 1u] << 24);
     if (stored != table_crc32(table, size - 4u)) return 0;
+    const uint8_t *current = NULL;
+    const uint8_t *rotated = NULL;
     for (uint32_t i = 0; i < count; i++) {
         const uint8_t *entry = table + 8u + i * 44u;
         uint8_t flags = entry[40];
@@ -134,20 +138,23 @@ uint8_t SlaveAttest_SetKeysFromTable(const uint8_t *table, uint32_t available)
         uint8_t id[URTC_AUTH_KEY_ID_SIZE];
         urtc_auth_key_id(entry + 8, id);
         if (memcmp(id, entry, URTC_AUTH_KEY_ID_SIZE) != 0) return 0;
+        if ((flags & 4u) != 0u) continue;
+        if ((flags & 1u) != 0u && current == NULL) current = entry;
+        if (rotated_id != NULL && memcmp(rotated_id, entry, URTC_AUTH_KEY_ID_SIZE) == 0) rotated = entry;
     }
-    uint8_t kept = 0;
-    for (uint8_t pass = 0; pass < 2u; pass++) {
-        for (uint32_t i = 0; i < count; i++) {
-            const uint8_t *entry = table + 8u + i * 44u;
-            uint8_t flags = entry[40];
-            uint8_t is_current = (flags & 1u) != 0u ? 1u : 0u;
-            if ((flags & 4u) != 0u || is_current == pass || kept >= SLAVE_ATTEST_MAX_KEYS) continue;
-            memcpy(trusted_keys[kept], entry + 8, URTC_ED25519_PUBLIC_KEY_SIZE);
-            kept++;
-        }
-    }
-    trusted_count = kept;
-    return kept;
+    const uint8_t *in_force = rotated != NULL ? rotated : current;
+    if (in_force == NULL) return 0;
+    memcpy(trusted_keys[0], in_force + 8, URTC_ED25519_PUBLIC_KEY_SIZE);
+    trusted_count = 1;
+    return 1;
+}
+
+uint8_t SlaveAttest_SetKeysFromBootloader(const uint8_t *table, uint32_t available, const UrtcMetaAbOps *pages)
+{
+    uint8_t key_id[URTC_ROT_ANNEX_KEY_ID];
+    uint32_t counter, host_time;
+    const uint8_t rotated = urtc_rot_annex_load(pages, key_id, &counter, &host_time);
+    return SlaveAttest_SetKeysFromTable(table, available, rotated ? key_id : NULL);
 }
 
 void SlaveAttest_SetKeys(const uint8_t keys[][URTC_ED25519_PUBLIC_KEY_SIZE], uint8_t count)

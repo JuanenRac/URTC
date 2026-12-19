@@ -24,6 +24,7 @@
 #include "urtc_flash_layout.h"
 #include "urtc_vc_annex.h"
 #include "urtc_rotation_annex.h"
+#include "urtc_auth.h"
 #ifndef URTC_APP_VERSION_COMPAT_RELAY
 #define URTC_APP_VERSION_COMPAT_RELAY 0   // the application as it ships
 #endif
@@ -134,10 +135,14 @@ static uint8_t key_count_in_use;
 
 static const uint8_t *table_in_use;      // when set, the keys come from this trust table, as they do from the bootloader on the board
 static uint32_t table_in_use_length;
+static uint8_t master_metadata[2][256];  // the two metadata pages of the master, where a rotation of the signing key is kept
+
+static const uint8_t *master_metadata_page(void *ctx, uint8_t page) { (void)ctx; return master_metadata[page]; }
 
 void SlaveAttest_LoadTrustFromBootloader(void)
 {
-    if (table_in_use) (void)SlaveAttest_SetKeysFromTable(table_in_use, table_in_use_length);
+    const UrtcMetaAbOps pages = { master_metadata_page, 0, 0, 0 };
+    if (table_in_use) (void)SlaveAttest_SetKeysFromBootloader(table_in_use, table_in_use_length, &pages);
     else SlaveAttest_SetKeys((const uint8_t (*)[32])keys_in_use, key_count_in_use);
 }
 
@@ -299,6 +304,79 @@ static void attest_sha256_two_block_padding_test(int *failures)
     TEST_ASSERT(memcmp(got, want, 32) == 0, "the SHA-256 of a 56-byte message is that of the standard");
 }
 
+// A trust table with one or two keys, in the order given (flags: 1 current, 2 next, 4 revoked).
+static uint32_t make_table(uint8_t *t, uint8_t count, const uint8_t *key_a, uint8_t flags_a, const uint8_t *key_b, uint8_t flags_b)
+{
+    const uint8_t *keys[2] = { key_a, key_b };
+    const uint8_t flags[2] = { flags_a, flags_b };
+    uint32_t n = 8u;
+    memset(t, 0, 100);
+    memcpy(t, "TKEY", 4);
+    t[4] = 1;
+    t[5] = count;
+    for (uint8_t i = 0; i < count; i++, n += 44u) {
+        urtc_auth_key_id(keys[i], &t[n]);
+        memcpy(&t[n + 8], keys[i], 32);
+        t[n + 40] = flags[i];
+    }
+    const uint32_t crc = ref_crc32(t, n);
+    for (int i = 0; i < 4; i++) t[n + i] = (uint8_t)(crc >> (8 * i));
+    return n + 4u;
+}
+
+// The master has taken a rotation that names `key` as current (page B holds the newest record and its annex).
+static void rotate_to(const uint8_t *key)
+{
+    uint8_t id[URTC_ROT_ANNEX_KEY_ID];
+    uint8_t *page = master_metadata[1];
+    memset(master_metadata, 0xFF, sizeof master_metadata);
+    urtc_auth_key_id(key, id);
+    urtc_vc_put_le32(page, URTC_META_AB_MAGIC);
+    urtc_vc_put_le32(page + 4, 1u);
+    memset(page + 8, 0, URTC_ROT_ANNEX_PAYLOAD);
+    urtc_vc_put_le32(page + 8 + URTC_ROT_ANNEX_PAYLOAD, urtc_meta_ab_crc(page + 4, 4u + URTC_ROT_ANNEX_PAYLOAD));
+    urtc_rot_record_pack(id, 1u, 1000u, page + URTC_ROT_ANNEX_OFFSET);
+}
+
+// Only the key in force of the table vouches: the one a rotation names, else the current one. The image of the test is signed with the development key.
+static void key_in_force_tests(int *failures)
+{
+    const BootSigCase *slave = &BOOT_SIG_CASES[SLAVE_CASE];
+    const Scenario good = { 1, 0, 0, 0, 0, 1, 0, 0, 0 };
+    const uint8_t *dev = BOOT_SIG_PUBLIC_DEV, *other = BOOT_SIG_PUBLIC_OTHER, *third = BOOT_SIG_PUBLIC_THIRD;
+    static const struct { uint8_t count, key_a_is_dev, flags_a, flags_b, rotated, accepted, kept; const char *what; } cases[] = {
+        // rotated: 0 none, 1 to the signing key, 2 to the other key of the table, 3 to a key the table does not hold
+        { 2, 1, 1, 2, 0, 1, 1, "signed with the current key: confirmed" },
+        { 2, 0, 2, 1, 0, 1, 1, "the current key is found wherever the table puts it" },
+        { 2, 1, 2, 1, 0, 0, 1, "signed with the next key of the table: refused" },
+        { 2, 1, 4, 1, 0, 0, 1, "signed with a revoked key: refused" },
+        { 1, 1, 2, 0, 0, 0, 0, "a table with no current key confirms nothing" },
+        { 1, 1, 4, 0, 1, 0, 0, "a rotation does not bring back a revoked key" },
+        { 2, 1, 2, 1, 1, 1, 1, "after a rotation to the next key, its images are confirmed" },
+        { 2, 1, 1, 2, 2, 0, 1, "after a rotation, the key left behind is refused" },
+        { 2, 1, 1, 2, 3, 1, 1, "a rotation to a key the table no longer holds is ignored" },
+        { 2, 1, 1, 2, 1, 1, 1, "a rotation that names the current key changes nothing" },
+    };
+    uint8_t table[100];
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        const uint8_t *key_a = cases[i].key_a_is_dev ? dev : other, *key_b = cases[i].key_a_is_dev ? other : dev;
+        table_in_use = table;
+        table_in_use_length = make_table(table, cases[i].count, key_a, cases[i].flags_a, key_b, cases[i].flags_b);
+        memset(master_metadata, 0xFF, sizeof master_metadata);
+        if (cases[i].rotated) rotate_to(cases[i].rotated == 1 ? dev : (cases[i].rotated == 2 ? other : third));
+        clear(); play(slave, good);
+        TEST_ASSERT(SlaveAttest_KeyCount() == cases[i].kept && (find_write(0x0A) >= 0) == cases[i].accepted && find_write(0x04) >= 0, cases[i].what);
+    }
+    // a rotation record that is damaged is no rotation
+    table_in_use_length = make_table(table, 2, dev, 1, other, 2);
+    rotate_to(other);
+    master_metadata[1][URTC_ROT_ANNEX_OFFSET + 5] ^= 0x01;
+    clear(); play(slave, good);
+    TEST_ASSERT(find_write(0x0A) >= 0, "a damaged rotation record is ignored: the current key of the table vouches");
+    memset(master_metadata, 0xFF, sizeof master_metadata);
+    table_in_use = 0;
+}
+
 static void attest_tests(int *failures)
 {
     attest_sha256_two_block_padding_test(failures);
@@ -379,8 +457,7 @@ static void attest_tests(int *failures)
     TEST_ASSERT(find_write(0x0A) < 0, "a closed trust table (no key) confirms nothing");
     clear(); memcpy(keys_in_use[0], BOOT_SIG_PUBLIC_OTHER, 32); key_count_in_use = 1; play(slave, good);
     TEST_ASSERT(find_write(0x0A) < 0, "a record signed by a key that is not in the table is not confirmed");
-    clear(); memcpy(keys_in_use[0], BOOT_SIG_PUBLIC_OTHER, 32); memcpy(keys_in_use[1], BOOT_SIG_PUBLIC_DEV, 32); key_count_in_use = 2; play(slave, good);
-    TEST_ASSERT(find_write(0x0A) >= 0, "the second key of the table (rotation) vouches too");
+    key_in_force_tests(failures);
 
     // the trust table of the bootloader, parsed by the same rules as the bootloader
     {
