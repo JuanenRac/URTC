@@ -3,7 +3,7 @@
   "about": "The public trust table of the URTC bootloaders in source form: which public keys a bootloader accepts to sign an application image. Only public values are written here; no secret ever is. tools/image_trust.py builds the table from this file and checks that a compiled bootloader holds exactly that table. The image-signing key is not the key that signs release assets (keys/registry.json).",
   "schema": 1,
   "default_policy": "ed25519_only",
-  "min_counter": 9,
+  "min_counter": 10,
   "slave_min_counter": 3,
   "rollback_floor_margin": 0,
   "floor_about": "The lowest signed counter an official bootloader accepts, whatever its metadata says (min_counter: main board, slave_min_counter: expansion slave). Each one is the highest counter of keys/counter_ledger.json of its image, less rollback_floor_margin releases; tools/image_trust.py check-floor fails when one falls behind. Bench builds (the development table) keep a floor of 0.",

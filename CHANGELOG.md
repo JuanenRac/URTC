@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The rollback counter ledger records 0.5.7:** `keys/counter_ledger.json` adds counter 10 for the MAIN image of 0.5.7, so the next release must carry a higher one. The rollback floor of the official main bootloader goes up with it (`min_counter` 10), so a bootloader built from now on refuses an image older than 0.5.7.
+
 - **The copies of the table of versions are current:** taken again from the shared code after the latest releases.
 
 ## [0.5.7] - Only the key in force vouches for an image of the expansion slave
