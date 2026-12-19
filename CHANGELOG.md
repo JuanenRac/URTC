@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The copies of the table of versions are current:** taken again from the shared code after the latest releases.
+
 ## [0.5.7] - Only the key in force vouches for an image of the expansion slave
 
 - **The copies of the shared code are taken from URTC-COMMON 0.3.8:** the compatibility table in `docs/` and `tools/image_record/`, where only the version number changes.
