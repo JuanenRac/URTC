@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - **The copies of the table of versions are current:** taken again from the shared code after the latest releases.
 
 - **The copies of the table of versions are current:** taken again from the shared code after the latest releases.

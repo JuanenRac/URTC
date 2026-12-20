@@ -1,3 +1,9 @@
+<!-- =============================================================================
+URTC
+Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+Several licences - see LICENSE
+============================================================================= -->
+
 <p align="center">
   <img src="images/URTC_BANNER.svg" alt="URTC banner" width="100%">
 </p>
