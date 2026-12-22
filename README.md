@@ -25,7 +25,7 @@ Several licences - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/License-GPL%203.0-blue.svg" alt="GPL 3.0">
-  <img src="https://img.shields.io/badge/Tests-350%20tests-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-403%20tests-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Hardware-CERN%20OHL--S-orange.svg" alt="CERN OHL-S">
   <img src="https://img.shields.io/badge/Language-C-00599C.svg" alt="C">
   <img src="https://img.shields.io/badge/Platform-STM32F303-003551.svg" alt="STM32">
@@ -48,7 +48,7 @@ Several licences - see LICENSE
 |---|---|
 | Version | `0.5.7` |
 | Maturity | Functional |
-| Tests | 350 (`python -m unittest discover -s tests`), plus 89 C host suites (ctest) |
+| Tests | 403 (`python -m unittest discover -s tests`), plus 89 C host suites (ctest) |
 | Stack | STM32F303 / bxCAN / 25 tool profiles |
 | Target | A microcontroller board (the firmware); built on a PC |
 | On real hardware | Not yet: no run on real hardware is recorded for this version |
