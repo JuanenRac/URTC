@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The test launchers carry the licence line:** `test.sh` and `test.bat` are taken again from the shared tools, with the same header as in the other family; `tools/devtools.lock.json` holds the new hashes.
+
 - The README now starts with the name and e-mail of the author.
 
 - **The copies of the table of versions are current:** taken again from the shared code after the latest releases.
