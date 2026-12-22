@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The compatibility table is refreshed:** `docs/COMPATIBILITY.md` is copied again from URTC-COMMON with the tool, so it lists the current versions of the programs. The lock file is rewritten with it; no hand edits.
+
 - **The test launchers carry the licence line:** `test.sh` and `test.bat` are taken again from the shared tools, with the same header as in the other family; `tools/devtools.lock.json` holds the new hashes.
 
 - The README now starts with the name and e-mail of the author.
