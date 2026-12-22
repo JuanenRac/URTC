@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Tests of the edge cases of the build tooling:** the size gate of the bootloaders (exact margins, a missing or doubled ELF, a missing tool, a broken configuration), the reader of the version of a header, the extraction of the notes of a release with its compatibility table, and the checks of a signed release folder, with random inputs from a fixed seed (`tests/test_tools_edge_cases.py`).
+
 ### Changed
 
 - The README now starts with the name and e-mail of the author.

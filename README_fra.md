@@ -25,7 +25,7 @@ Several licences - see LICENSE
 
 <p align="center">
   <img src="https://img.shields.io/badge/Licence-GPL%203.0-blue.svg" alt="GPL 3.0">
-  <img src="https://img.shields.io/badge/Tests-350%20tests-2ea44f.svg" alt="Tests">
+  <img src="https://img.shields.io/badge/Tests-403%20tests-2ea44f.svg" alt="Tests">
   <img src="https://img.shields.io/badge/Hardware-CERN%20OHL--S-orange.svg" alt="CERN OHL-S">
   <img src="https://img.shields.io/badge/Langage-C-00599C.svg" alt="C">
   <img src="https://img.shields.io/badge/Plateforme-STM32F303-003551.svg" alt="STM32">
@@ -48,7 +48,7 @@ Several licences - see LICENSE
 |---|---|
 | Version | `0.5.7` |
 | Maturité | Fonctionnel |
-| Tests | 350 (`python -m unittest discover -s tests`), plus 89 suites C sur l'hôte (ctest) |
+| Tests | 403 (`python -m unittest discover -s tests`), plus 89 suites C sur l'hôte (ctest) |
 | Technologie | STM32F303 / bxCAN / 25 tool profiles |
 | Cible | Une carte à microcontrôleur (le firmware) ; compilé sur un PC |
 | Sur matériel réel | Pas encore : aucune exécution sur du matériel réel n'est consignée pour cette version |
