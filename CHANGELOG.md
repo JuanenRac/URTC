@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The shared copies are those of URTC-COMMON 0.3.9:** the compatibility table in `docs/` and the shared package in `tools/image_record/` are copied again with the tool.
+
 ### Added
 
 - **Tests of the edge cases of the build tooling:** the size gate of the bootloaders (exact margins, a missing or doubled ELF, a missing tool, a broken configuration), the reader of the version of a header, the extraction of the notes of a release with its compatibility table, and the checks of a signed release folder, with random inputs from a fixed seed (`tests/test_tools_edge_cases.py`).
