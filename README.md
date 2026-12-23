@@ -46,7 +46,7 @@ Several licences - see LICENSE
 
 | | |
 |---|---|
-| Version | `0.5.7` |
+| Version | `0.5.8` |
 | Maturity | Functional |
 | Tests | 403 (`python -m unittest discover -s tests`), plus 89 C host suites (ctest) |
 | Stack | STM32F303 / bxCAN / 25 tool profiles |
