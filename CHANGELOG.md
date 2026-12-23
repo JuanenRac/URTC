@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.8] - Edge-case tests of the build tooling and current shared copies
+
 - **The shared copies are those of URTC-COMMON 0.3.9:** the compatibility table in `docs/` and the shared package in `tools/image_record/` are copied again with the tool.
 
 ### Added

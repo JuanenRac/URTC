@@ -46,7 +46,7 @@ Several licences - see LICENSE
 
 | | |
 |---|---|
-| 版本 | `0.5.7` |
+| 版本 | `0.5.8` |
 | 成熟度 | 可用 |
 | 测试 | 403 (`python -m unittest discover -s tests`), 另有 89 个 C 主机测试套件（ctest） |
 | 技术栈 | STM32F303 / bxCAN / 25 tool profiles |
