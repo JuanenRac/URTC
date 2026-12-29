@@ -170,6 +170,25 @@ static void test_step_timer(int *failures)
     TEST_ASSERT(fake_gpio_write_count == 0, "with nothing to do the timer touches nothing");
 }
 
+// A stop order (count to 0) that lands after the timer has seen steps left and before it takes one off: written here when the step line is lowered.
+static void stop_as_the_step_line_falls(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState state)
+{
+    if (port == STEP_PORT && pin == STEP_PIN && state == GPIO_PIN_RESET) steps_remaining = 0;
+}
+
+static void test_stop_during_a_step(int *failures)
+{
+    TIM_HandleTypeDef t3 = {0};
+    t3.Instance = TIM3;
+    world();
+    steps_remaining = 5;
+    HAL_TIM_PeriodElapsedCallback(&t3);
+    fake_gpio_write_hook = stop_as_the_step_line_falls;
+    HAL_TIM_PeriodElapsedCallback(&t3);
+    fake_gpio_write_hook = 0;
+    TEST_ASSERT(steps_remaining == 0, "a move stopped in the middle of a step stays stopped, the count does not wrap round");
+}
+
 static void test_error_state(int *failures)
 {
     TIM_HandleTypeDef t3 = {0};
@@ -242,6 +261,7 @@ void run_interrupts_tests(int *failures)
     test_probe(failures);
     test_tachometers(failures);
     test_step_timer(failures);
+    test_stop_during_a_step(failures);
     test_error_state(failures);
     test_multinode_platform(failures);
 }

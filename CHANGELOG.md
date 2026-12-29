@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Stopping a motor always stops it:** a stop order that arrived in the middle of a step made the step count wrap round, so that the motor went on turning; the count now stays at zero.
+- **A clear-error order never lifts a latched emergency stop:** a stop that arrived while another error was latched was lost when that error was cleared; the order is now refused while the stop is in force.
+
 ## [0.5.8] - Edge-case tests of the build tooling and current shared copies
 
 - **The shared copies are those of URTC-COMMON 0.3.9:** the compatibility table in `docs/` and the shared package in `tools/image_record/` are copied again with the tool.

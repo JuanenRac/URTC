@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.8",
+  "urtc_common_version": "0.3.9",
   "files": {
     "bl_serial_vectors.h": {
       "from": "generated/bl_serial_vectors.h",
@@ -44,7 +44,7 @@
     },
     "safety_policy_vectors.h": {
       "from": "generated/safety_policy_vectors.h",
-      "sha256": "9f149902a43a5842170aaf0f494fa8321a7f296a1e5f688617ba731452fafd09"
+      "sha256": "efa4ab316b2245027948ca54d2d1622f8b517399eabc85f8d75906b4f610552d"
     },
     "signed_image_vectors.h": {
       "from": "generated/signed_image_vectors.h",
