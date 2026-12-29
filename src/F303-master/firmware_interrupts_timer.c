@@ -92,8 +92,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
             // move command (a new nonzero steps_remaining), and this ISR
             // resuming afterward would overwrite that fresh value with its
             // own stale decremented one - silently erasing the new command.
+            // The same interrupt can have stopped the move (count to 0) after the check above: the unsigned count must
+            // then stay at 0 and never wrap round to a move without end.
             __disable_irq();
-            steps_remaining--;
+            if (steps_remaining > 0) steps_remaining--;
             __enable_irq();
             if (steps_remaining == 0) {
                 // A higher-priority CAN interrupt can

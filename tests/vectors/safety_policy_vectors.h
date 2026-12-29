@@ -6,35 +6,40 @@
 
 #include <stdint.h>
 
-typedef struct { uint8_t feature_on, error_latched, reason; uint16_t temperature_c; uint8_t actuators_off, result; } safety_clear_case_t;
+typedef struct { uint8_t feature_on, error_latched, reason; uint16_t temperature_c; uint8_t actuators_off, stop_latched, result; } safety_clear_case_t;
 typedef struct { uint32_t steps, speed_sps, limit_ms; } safety_limit_case_t;
 typedef struct { uint8_t feature_on, moving; uint32_t silence_ms, limit_ms; uint8_t stop; } safety_stop_case_t;
 typedef struct { uint8_t watchdog_on, release_on, energised; uint32_t silence_ms; uint8_t release; } safety_magnet_case_t;
 typedef struct { uint16_t id; uint8_t host; } safety_host_frame_case_t;
 
 static const safety_clear_case_t SAFETY_CLEAR_CASES[] = {
-    {0, 1, 5, 20u, 1, 2},
-    {0, 0, 0, 20u, 1, 2},
-    {1, 0, 0, 20u, 1, 3},
-    {1, 1, 4, 20u, 1, 4},
-    {1, 1, 5, 49u, 1, 1},
-    {1, 1, 5, 50u, 1, 5},
-    {1, 1, 5, 51u, 1, 5},
-    {1, 1, 2, 0u, 1, 1},
-    {1, 1, 2, 300u, 1, 5},
-    {1, 1, 3, 65535u, 1, 5},
-    {1, 1, 5, 20u, 0, 6},
-    {1, 1, 7, 20u, 0, 6},
-    {1, 1, 8, 0u, 1, 1},
-    {1, 1, 6, 35u, 1, 1},
-    {1, 1, 1, 20u, 1, 1},
-    {1, 1, 4, 300u, 0, 4},
-    {1, 1, 2, 65535u, 0, 5},
-    {0, 0, 4, 65535u, 0, 2},
-    {1, 1, 9, 20u, 1, 4},
-    {1, 1, 10, 20u, 1, 4},
-    {1, 1, 9, 300u, 0, 4},
-    {0, 1, 9, 20u, 1, 2},
+    {0, 1, 5, 20u, 1, 0, 2},
+    {0, 0, 0, 20u, 1, 0, 2},
+    {1, 0, 0, 20u, 1, 0, 3},
+    {1, 1, 4, 20u, 1, 0, 4},
+    {1, 1, 5, 49u, 1, 0, 1},
+    {1, 1, 5, 50u, 1, 0, 5},
+    {1, 1, 5, 51u, 1, 0, 5},
+    {1, 1, 2, 0u, 1, 0, 1},
+    {1, 1, 2, 300u, 1, 0, 5},
+    {1, 1, 3, 65535u, 1, 0, 5},
+    {1, 1, 5, 20u, 0, 0, 6},
+    {1, 1, 7, 20u, 0, 0, 6},
+    {1, 1, 8, 0u, 1, 0, 1},
+    {1, 1, 6, 35u, 1, 0, 1},
+    {1, 1, 1, 20u, 1, 0, 1},
+    {1, 1, 4, 300u, 0, 0, 4},
+    {1, 1, 2, 65535u, 0, 0, 5},
+    {0, 0, 4, 65535u, 0, 0, 2},
+    {1, 1, 9, 20u, 1, 0, 4},
+    {1, 1, 10, 20u, 1, 0, 4},
+    {1, 1, 9, 300u, 0, 0, 4},
+    {0, 1, 9, 20u, 1, 0, 2},
+    {1, 1, 5, 20u, 1, 1, 4},
+    {1, 1, 2, 20u, 1, 1, 4},
+    {1, 1, 7, 300u, 0, 1, 4},
+    {0, 1, 5, 20u, 1, 1, 2},
+    {1, 0, 0, 20u, 1, 1, 3},
 };
 
 static const safety_limit_case_t SAFETY_LIMIT_CASES[] = {

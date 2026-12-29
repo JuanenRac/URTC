@@ -21,6 +21,7 @@ __attribute__((weak)) void MultiNode_PlatformSafeState(void) {}
 static volatile uint32_t host_last_frame_tick;   // the last frame of the host, written by the receive interrupt
 static uint32_t move_silence_limit_ms = URTC_STEPPER_SILENCE_MIN_MS;
 static uint8_t last_clear_result;                // URTC_CLEAR_ERROR_*, 0 = none since power-up
+static EstopFollow_t estop;                       // the emergency stop of the stack as this head follows it (ESTOP_FOLLOW)
 
 // Milliseconds since `kick`; a kick that is newer than the clock (the interrupt ran between the two reads) is age zero.
 static uint32_t silence_ms(uint32_t now, uint32_t kick)
@@ -69,7 +70,8 @@ uint8_t Safety_HandleClearError(void)
     if (!(rxHeader.StdId == URTC_CAN_ID_CLEAR_ERROR && rxHeader.DLC == 4 &&
           rxData[0] == 0x43 && rxData[1] == 0x4C && rxData[2] == 0x45 && rxData[3] == 0x52)) return 0;
     uint8_t reason = system_error_reason ? system_error_reason : (uint8_t)URTC_ERROR_REASON_UNKNOWN;
-    last_clear_result = FwSafe_ClearDecision(Features_Active(FEAT_CLEAR_ERROR), system_error_flag, reason, tool_temperature_c(), Safety_ActuatorsOff());
+    last_clear_result = FwSafe_ClearDecision(Features_Active(FEAT_CLEAR_ERROR), system_error_flag, reason, tool_temperature_c(), Safety_ActuatorsOff(),
+                                             (uint8_t)(Features_Active(FEAT_ESTOP_FOLLOW) && estop.latched));
     if (last_clear_result == URTC_CLEAR_ERROR_CLEARED) {
         system_error_reason = URTC_ERROR_REASON_NONE;
         thermal_fault_code = 0;
@@ -91,7 +93,6 @@ uint8_t Safety_LastClearResult(void)
 }
 
 // ---- following the emergency stop frame of the stack (ESTOP_FOLLOW) -------------------------------------------------------------------------
-static EstopFollow_t estop;
 static uint8_t estop_bus_off_seen;
 
 static uint8_t estop_reason_is_ours(uint8_t reason)
@@ -157,6 +158,11 @@ static void estop_service(void)
     EstopFollowEffect_t effect = EstopFollow_Tick(&estop, HAL_GetTick());
     __enable_irq();
     estop_apply(effect);
+    // A stop that arrived while another error was already latched stays in force: it is the reason now, whatever cleared the first one.
+    if (estop.latched && !system_error_flag) {
+        MultiNode_PlatformSafeState();
+        RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_ESTOP);
+    }
 }
 
 void Safety_Service(void)

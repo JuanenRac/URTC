@@ -425,6 +425,27 @@ static void test_the_clear_error_command_does_not_lift_a_stop(int *failures)
     TEST_ASSERT(Safety_ErrorReason() == URTC_ERROR_REASON_ESTOP, "the reason stays the one of the stop");
 }
 
+static void test_the_clear_error_command_does_not_lift_a_stop_latched_after_another_error(int *failures)
+{
+    boot_with(FEAT_ESTOP_FOLLOW | FEAT_CLEAR_ERROR);
+    make_ready(100000);
+    system_error_reason = URTC_ERROR_REASON_NONE;
+    RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_THERMAL);
+    frame_kind(100010, ESTOPF_KIND_TRIP, 6, 3, 3, 3);
+    const uint8_t cler[8] = { 0x43, 0x4C, 0x45, 0x52, 0, 0, 0, 0 };
+    memcpy(rxData, cler, 8);
+    rxHeader.StdId = URTC_CAN_ID_CLEAR_ERROR;
+    rxHeader.DLC = 4;
+    TEST_ASSERT(Safety_HandleClearError() == 1 && system_error_flag == 1 && Safety_LastClearResult() == URTC_CLEAR_ERROR_REFUSED_NOT_CLEARABLE,
+                "the error that came first is not lifted while the stop behind it is in force");
+
+    system_error_flag = 0;   // whatever took the first error away, the stop is still latched
+    system_error_reason = URTC_ERROR_REASON_NONE;
+    safe_state_calls = 0;
+    Safety_Service();
+    TEST_ASSERT(system_error_flag == 1 && Safety_ErrorReason() == URTC_ERROR_REASON_ESTOP && safe_state_calls == 1, "and the head goes back to the stop");
+}
+
 // ---- the silence of the master over the bus: 0x1AE with DLC 8 writes it, 0x1AF with the byte 03 or 04 asks for it --------------------------------------------
 static void feed(uint32_t id, const uint8_t *data, uint32_t dlc)
 {
@@ -673,6 +694,7 @@ int main(void)
     test_a_bus_off(&failures);
     test_a_malformed_frame_and_a_wrong_length_are_a_stop(&failures);
     test_the_clear_error_command_does_not_lift_a_stop(&failures);
+    test_the_clear_error_command_does_not_lift_a_stop_latched_after_another_error(&failures);
     test_the_configured_silence_reaches_the_glue(&failures);
     test_the_wire_vectors(&failures);
     test_the_silence_over_the_bus_through_the_glue(&failures);

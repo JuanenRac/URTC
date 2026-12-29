@@ -35,7 +35,7 @@ static void test_vectors(int *failures)
     int bad = 0;
     for (int i = 0; i < SAFETY_VEC_COUNT(SAFETY_CLEAR_CASES); i++) {
         const safety_clear_case_t *c = &SAFETY_CLEAR_CASES[i];
-        if (FwSafe_ClearDecision(c->feature_on, c->error_latched, c->reason, c->temperature_c, c->actuators_off) != c->result) bad++;
+        if (FwSafe_ClearDecision(c->feature_on, c->error_latched, c->reason, c->temperature_c, c->actuators_off, c->stop_latched) != c->result) bad++;
     }
     TEST_ASSERT(bad == 0, "every clear-error case of URTC-COMMON gives the same outcome");
     bad = 0;
@@ -60,19 +60,19 @@ static void test_vectors(int *failures)
 
 static void test_clear_edges(int *failures)
 {
-    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_THERMAL, URTC_CLEAR_ERROR_MAX_TEMP_C - 1, 1) == URTC_CLEAR_ERROR_CLEARED, "one degree under the limit is lifted");
-    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_THERMAL, URTC_CLEAR_ERROR_MAX_TEMP_C, 1) == URTC_CLEAR_ERROR_REFUSED_HOT, "the limit itself is refused");
-    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_SENSOR, FWSAFE_TEMPERATURE_UNKNOWN, 1) == URTC_CLEAR_ERROR_REFUSED_HOT, "an unknown temperature is refused");
+    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_THERMAL, URTC_CLEAR_ERROR_MAX_TEMP_C - 1, 1, 0) == URTC_CLEAR_ERROR_CLEARED, "one degree under the limit is lifted");
+    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_THERMAL, URTC_CLEAR_ERROR_MAX_TEMP_C, 1, 0) == URTC_CLEAR_ERROR_REFUSED_HOT, "the limit itself is refused");
+    TEST_ASSERT(FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_SENSOR, FWSAFE_TEMPERATURE_UNKNOWN, 1, 0) == URTC_CLEAR_ERROR_REFUSED_HOT, "an unknown temperature is refused");
     int tool_id_lifted = 0;
     for (unsigned temperature = 0; temperature < 400; temperature += 7) {
         for (int off = 0; off < 2; off++) {
-            if (FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_TOOL_ID, (uint16_t)temperature, (uint8_t)off) == URTC_CLEAR_ERROR_CLEARED) tool_id_lifted++;
+            if (FwSafe_ClearDecision(1, 1, URTC_ERROR_REASON_TOOL_ID, (uint16_t)temperature, (uint8_t)off, 0) == URTC_CLEAR_ERROR_CLEARED) tool_id_lifted++;
         }
     }
     TEST_ASSERT(tool_id_lifted == 0, "the error of a tool that is not valid is never lifted");
     int lifted_with_switch_off = 0;
     for (unsigned reason = 0; reason < 9; reason++) {
-        if (FwSafe_ClearDecision(0, 1, (uint8_t)reason, 20, 1) == URTC_CLEAR_ERROR_CLEARED) lifted_with_switch_off++;
+        if (FwSafe_ClearDecision(0, 1, (uint8_t)reason, 20, 1, 0) == URTC_CLEAR_ERROR_CLEARED) lifted_with_switch_off++;
     }
     TEST_ASSERT(lifted_with_switch_off == 0, "with the switch off nothing is ever lifted");
 }
