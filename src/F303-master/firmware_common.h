@@ -151,7 +151,10 @@
 #define TMC_ENN_PORT     GPIOB
 #define DRILL_BRAKE_PIN GPIO_PIN_9 // PB9 - Drill's own BrakeIN line on CONN_DRILL, independent from the stepper tools' enable
 #define DRILL_BRAKE_PORT GPIOB
-#define LASER_SAFETY_PIN GPIO_PIN_6  // PB6 - Laser mode: Physical safety interlock
+// PB9 - Laser mode: safety interlock on pin 1 of CONN_DRILL (HIGH armed, LOW locked). It is the line the drill uses as its brake; a board
+// has one tool, and LOW is the safe level of both.
+#define LASER_SAFETY_PIN GPIO_PIN_9
+#define LASER_SAFETY_PORT GPIOB
 
 // SPECIAL REASSIGNED PERIPHERALS 
 #define LED_SPI_MOSI_PIN  GPIO_PIN_7  // PA7 -> SPI1_MOSI (AF5) for the status/ring LED chain (see MX_SPI1_Init) - not drill or laser PWM, despite the pin's original silkscreen/net intent; that PWM moved to PA8/TIM1_CH1 once this pin took over SPI1_MOSI duty

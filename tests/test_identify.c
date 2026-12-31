@@ -49,9 +49,8 @@ static int pin_level(GPIO_TypeDef *port, uint16_t pin)
     return level;
 }
 
-// PB6 is the stepper enable (active low) in the motor tools and the laser interlock in the laser tool, so no level is right for both. In the
-// inert state the stepper driver is the part that can move something: the pin must end HIGH (driver disabled), written once so nothing undoes it.
-// The laser is held off because no laser handler runs without the laser tool selected.
+// PB6 is the stepper enable (active low): the unknown tool leaves it high (driver disabled). PB9, the drill brake and laser interlock, stays low.
+// The laser is also held off because no laser handler runs without the laser tool selected.
 static int safe_outputs(void)
 {
     int pin_writes = 0;

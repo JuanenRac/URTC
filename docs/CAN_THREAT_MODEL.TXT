@@ -67,8 +67,8 @@ that holds them and malfunctions.
   R1. HARDWARE INTERLOCK INDEPENDENT OF THE MCU. The laser (and any tool
       that can injure or start a fire) must be cut by a physical circuit -
       enclosure door switch, key switch, E-stop chain - wired in series
-      with the PB6 interlock line and the laser driver supply, which no
-      CAN frame can close. PB6 alone is a software-controlled line.
+      with the PB9 interlock line and the laser driver supply, which no
+      CAN frame can close. PB9 alone is a software-controlled line.
   R2. CLOSED BUS. Only the robot controller and the URTC tool heads on the
       wires. No permanently attached diagnostic adapter; a service adapter
       (URTC-TESTER, URTC-FLASHER, URTC-WEB-STUDIO) is plugged in only while

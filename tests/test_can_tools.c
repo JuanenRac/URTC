@@ -219,19 +219,21 @@ static void laser(int *failures)
     RX(0x160, 2, on);
     Handle_CAN_Laser();
     TEST_ASSERT(laser_power_setpoint == 0xFF && laser_last_kick_tick == 1000, "0x160 stores the power and kicks the watchdog timer");
-    TEST_ASSERT(fake_tim_compare[0] == 3199u && pin_level(TMC_ENN_PORT, LASER_SAFETY_PIN) == GPIO_PIN_SET, "enabled: full power is the full period and the safety pin is raised");
+    TEST_ASSERT(fake_tim_compare[0] == 3199u && pin_level(LASER_SAFETY_PORT, LASER_SAFETY_PIN) == GPIO_PIN_SET, "enabled: full power is the full period and the safety pin is raised");
+    TEST_ASSERT(LASER_SAFETY_PORT == GPIOB && LASER_SAFETY_PIN == GPIO_PIN_9, "the interlock is PB9, the line that reaches pin 1 of the connector");
+    TEST_ASSERT(pin_level(TMC_ENN_PORT, TMC_ENN_PIN) != GPIO_PIN_RESET, "arming the laser does not enable the stepper driver");
 
     quiet();
     const uint8_t off[2] = { 0xFF, 0x00 };
     RX(0x160, 2, off);
     Handle_CAN_Laser();
-    TEST_ASSERT(fake_tim_compare[0] == 0u && pin_level(TMC_ENN_PORT, LASER_SAFETY_PIN) == GPIO_PIN_RESET, "disabled (second byte not 1): no power and the safety pin is dropped");
+    TEST_ASSERT(fake_tim_compare[0] == 0u && pin_level(LASER_SAFETY_PORT, LASER_SAFETY_PIN) == GPIO_PIN_RESET, "disabled (second byte not 1): no power and the safety pin is dropped");
 
     quiet();
     const uint8_t two[2] = { 0x80, 0x02 };
     RX(0x160, 2, two);
     Handle_CAN_Laser();
-    TEST_ASSERT(fake_tim_compare[0] == 0u && pin_level(TMC_ENN_PORT, LASER_SAFETY_PIN) == GPIO_PIN_RESET, "only an explicit 1 enables the laser");
+    TEST_ASSERT(fake_tim_compare[0] == 0u && pin_level(LASER_SAFETY_PORT, LASER_SAFETY_PIN) == GPIO_PIN_RESET, "only an explicit 1 enables the laser");
 
     quiet();
     laser_power_setpoint = 5;

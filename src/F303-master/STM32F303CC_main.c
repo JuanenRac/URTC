@@ -252,7 +252,7 @@ int main(void) {
     MX_I2C2_Init_Early();
 
     // Tool identification happens here - right after the ID-jumper pins are
-    // configured, before Post_Init - so the laser's safe PB6 default can be
+    // configured, before Post_Init - so the laser's safe PB9 default can be
     // set correctly on the very first write; see MX_GPIO_Post_Init.
     Identify_PhysicalTool();
 

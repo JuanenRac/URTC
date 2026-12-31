@@ -26,12 +26,8 @@ void MultiNode_PlatformSafeState(void) {
     __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
     // TIM2 (the hotend heatsink fan) is left running on purpose, as the error path of the timer interrupt does: it keeps taking away the heat that is left.
     HAL_GPIO_WritePin(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET);              // stepper tools: HIGH disables
-    HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET);    // drill: LOW brakes
+    HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET);    // PB9 LOW: brakes the drill, locks the laser
     HAL_GPIO_WritePin(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET);            // heater off
-    if (active_tool == TOOL_LASER_ENGRAVER) {
-        // PB6 is the stepper enable and the laser interlock at once; the laser needs LOW (locked).
-        HAL_GPIO_WritePin(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET);
-    }
 }
 
 // A 32-bit identifier from the 96-bit unique device ID, so two boards on one address can be told apart.

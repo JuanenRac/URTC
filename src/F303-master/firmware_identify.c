@@ -9,14 +9,9 @@
 // =============================================================================
 // 8. AUTOMATIC MUTANT IDENTIFICATION (TOOL ECOSYSTEM HARDWARE READOUT)
 // =============================================================================
-// The unknown-tool state. PB6 is both the stepper enable (active low, so HIGH
-// disables) and the laser interlock (LOW locks), and no level suits both.
-// Whatever is attached, the stepper driver is the part that can move
-// something, so the pin goes HIGH (driver disabled). The laser stays
-// inhibited by the other means: with no tool selected nothing in the
-// firmware ever raises the laser power (its handler only runs for the laser
-// tool) and the power output is at its reset value of zero. The write is
-// done once, so there is no second write left to undo it.
+// The unknown-tool state: the stepper driver is disabled (PB6 high), because it is the part that can move something, and PB9 is held low,
+// which brakes a drill and locks a laser. With no tool selected nothing in the firmware raises the laser power either (its handler only runs
+// for the laser tool) and the power output is at its reset value of zero.
 static void Identify_ForceInertOutputs(void) {
     HAL_GPIO_WritePin(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET);   // steppers disabled
     HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET); // drill brake engaged

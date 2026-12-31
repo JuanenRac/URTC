@@ -56,13 +56,13 @@ void MX_GPIO_Post_Init(void) {
 
     // Base dynamic configuration for critical Port B lines
     HAL_GPIO_WritePin(GPIOB, DIR_PIN, GPIO_PIN_RESET);
-    // Tool-aware boot default for PB6 (active_tool is already known before
-    // this function runs): HIGH = stepper disabled, the safe default for the
-    // 6 motor tools - but per CANBUS.TXT's polarity, HIGH means interlock
-    // ARMED for the laser, and HIGH means Spin (brake released) for the
-    // drill, both wrong safe defaults, so those two get their own explicit case.
+    // Tool-aware boot default for PB6 and PB9 (active_tool is already known
+    // before this function runs). PB6: HIGH = stepper disabled. PB9: LOW is
+    // the safe level for both of its users, the drill brake and the laser
+    // interlock.
     if (active_tool == TOOL_LASER_ENGRAVER) {
-        HAL_GPIO_WritePin(GPIOB, TMC_ENN_PIN, GPIO_PIN_RESET); // Laser: LOW is safe/locked
+        HAL_GPIO_WritePin(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // Laser: LOW is safe/locked
+        HAL_GPIO_WritePin(GPIOB, TMC_ENN_PIN, GPIO_PIN_SET);                    // the laser drives no stepper
     } else if (active_tool == TOOL_DRILL) {
         HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET); // Drill: LOW is braked, on its own dedicated pin
         // The drill never drives anything through the onboard TMC2209/
@@ -76,11 +76,8 @@ void MX_GPIO_Post_Init(void) {
         // this same pin below).
         HAL_GPIO_WritePin(GPIOB, TMC_ENN_PIN, GPIO_PIN_SET);
     } else if (active_tool == TOOL_INVALID) {
-        // Unknown tool: the shared pin cannot be safe for both a stepper
-        // driver (HIGH disables) and a laser interlock (LOW locks). The
-        // driver is what can move something, so it is disabled; the laser
-        // is held off by the firmware never raising its power without the
-        // laser tool selected. The drill's own pin is forced to braked.
+        // Unknown tool: the stepper driver is disabled and PB9 is held low,
+        // which brakes a drill and locks a laser.
         HAL_GPIO_WritePin(GPIOB, TMC_ENN_PIN, GPIO_PIN_SET);
         HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET);
     } else {

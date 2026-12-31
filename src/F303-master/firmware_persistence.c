@@ -170,7 +170,7 @@ void SavedState_MaybeSave(void) {
         ? (HAL_GPIO_ReadPin(DRILL_FRIN_PORT, DRILL_FRIN_PIN) == GPIO_PIN_SET) : 0;
     s.laser_power = (active_tool == TOOL_LASER_ENGRAVER) ? laser_power_setpoint : 0;
     s.laser_interlock = (active_tool == TOOL_LASER_ENGRAVER)
-        ? (HAL_GPIO_ReadPin(TMC_ENN_PORT, LASER_SAFETY_PIN) == GPIO_PIN_SET) : 0;
+        ? (HAL_GPIO_ReadPin(LASER_SAFETY_PORT, LASER_SAFETY_PIN) == GPIO_PIN_SET) : 0;
     s.layer_fan_power = (active_tool == TOOL_3D_PRINTER) ? layer_fan_duty : 0;
     s.hotend_fan_power = (active_tool == TOOL_3D_PRINTER) ? hotend_fan_duty : 0;
     // The colour of the status LED is worked out again every pass of the main loop (green, blue for a second and a half after each frame, red on an error), so

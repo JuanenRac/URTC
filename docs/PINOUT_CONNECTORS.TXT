@@ -66,7 +66,7 @@ PIN | SIGNAL    | FIRMWARE LOGIC FUNCTION
 ------------------------------------------------------------------------------------------------
 PIN | SIGNAL       | DRILL MODE           | 3D MODE (DELTA FAN)              | LASER MODE
 ------------------------------------------------------------------------------------------------
-1   | ENABLE/BRAKE | PB9 (BL4260 brake,   | PB6 (Extruder ENN - NOT the fan) | PB6 (Safety interlock)
+1   | ENABLE/BRAKE | PB9 (BL4260 brake,   | PB9 (held by nothing; do NOT use)| PB9 (Safety interlock)
     |              |  own dedicated pin,  |                                   |
     |              |  see note below)     |                                   |
 2   | FGIN         | PA3 (Tachometer)     | PA3 (Tachometer / BLUE wire)     | NC
@@ -83,21 +83,8 @@ PIN | SIGNAL       | DRILL MODE           | 3D MODE (DELTA FAN)              | L
     | NOTE: the fan's "emergency stop" is a 1000ms CAN communication watchdog
     |       that zeroes the PWM autonomously - it does NOT touch PB6, since that
     |       line is already the extruder driver's enable in this same tool mode.
-    | NOTE (NEEDS YOUR ATTENTION AT LAYOUT): Drill mode's ENABLE/BRAKE uses
-    |       its own dedicated pin, PB9 - not shared with the stepper tools'
-    |       TMC_ENN. This table still shows PB6 for
-    |       3D/Laser mode on this same connector pin, matching the existing
-    |       multi-mode pattern used throughout this document - but check
-    |       whether that's actually what you want wired here: if CONN_DRILL's
-    |       physical pin 1 ties BOTH PB6 and PB9 to the same net, make sure
-    |       firmware never drives both as outputs at once for a mode where
-    |       only one should be active (rather than assuming that's already
-    |       handled safely). The simpler alternative is rewiring this pin to
-    |       PB9 only, and moving the 3D-printer extruder-enable connection
-    |       elsewhere (e.g. CONN_MOT, which already carries the real TMC2209
-    |       driver lines for that tool) - whichever you decide, this is a
-    |       trace-level call for your own Eagle work, not something assumed
-    |       resolved by this document.
+    | NOTE: pin 1 is wired to PB9 only. It is the drill's brake and the laser's safety
+    |       interlock; PB6, the stepper driver's enable, reaches no pin of this connector.
 
 ------------------------------------------------------------------------------------------------
 4b. CONN_FAN1 (Hotend Cooling Fan)

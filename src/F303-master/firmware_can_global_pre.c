@@ -79,20 +79,8 @@ void Handle_CAN_GlobalCommands_PreErrorGate(void) {
             __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
             __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
             HAL_GPIO_WritePin(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET);   // stepper tools: HIGH disables
-            HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET); // drill: LOW brakes, own pin now
+            HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET); // PB9 LOW: brakes the drill, locks the laser
             HAL_GPIO_WritePin(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET); // heater off
-            // TMC_ENN_PIN and LASER_SAFETY_PIN are the same physical pin
-            // (PB6) - writing both unconditionally would have this second
-            // write undo the SET above, leaving a stepper driver
-            // re-enabled instead of disabled if that's what's actually
-            // attached (the two functions need opposite polarities for
-            // "safe", so there's no single value safe for both). The SET
-            // above already covers every stepper tool correctly; only the
-            // laser case needs to override it, matching
-            // MX_GPIO_Post_Init's own handling of this same shared pin.
-            if (active_tool == TOOL_LASER_ENGRAVER) {
-                HAL_GPIO_WritePin(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // laser interlock: LOW locked
-            }
             // A plain cycle-counted wait, not HAL_Delay(): HAL_Delay()
             // depends on SysTick advancing the millisecond tick, but
             // SysTick's priority is numerically lower than this CAN ISR's

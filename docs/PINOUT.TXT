@@ -145,17 +145,6 @@ PB3   -> [Motor/3D Printer mode]     : STEP_TCRT_D0_TOUCH_IN (Extruder TMC drive
 PB5   -> [Motor/3D Printer mode]    : DIR (Extruder TMC driver direction)
        -> [Other modes]              : High impedance (preventive floating input)
 PB6   -> [Motor/3D Printer mode]    : TOOL_ENABLE_BRAKE (Low=Active / High=Free)
-       -> [Laser mode]               : LASER_SAFETY_PIN (physical interlock, High=armed / Low=locked)
-         * HARDWARE NOTE: firmware actively drives this LOW before any
-           planned reset (bootloader entry, emergency stop, etc.), but
-           every GPIO on this chip reverts to high-impedance analog input
-           for a brief window during ANY reset (planned or not - a brownout,
-           a watchdog trip, ESD) before firmware runs far enough to
-           reconfigure it. This is not something software can close - the
-           physical fix is a pull-down resistor (e.g. 10k) on this net at
-           the laser driver's enable input, so "floating" reads as "locked"
-           rather than whatever an internal pull-up on the laser driver
-           side would otherwise assume.
        -> [Other modes]              : High impedance
          * Drill braking lives on its own separate pin (PB9, see Block 7)
            rather than sharing this one - this separation means the
@@ -174,6 +163,12 @@ PA8   -> [Drill / 10W Laser mode]    : DRILL_LASER_PWM (TIM1_CH1, AF6, ~20kHz)
 PB9   -> [Drill mode]                : DRILL_BRAKE (BL4260 brake line, own dedicated pin.
                                            High=Spin / Low=Brake, see Block 6 note.
                                            Connected to CONN_DRILL.
+      -> [Laser mode]                : LASER_SAFETY_PIN (interlock on pin 1 of CONN_DRILL,
+                                           High=armed / Low=locked).
+         * HARDWARE NOTE: the pin is high-impedance during any reset and while the
+           bootloader runs, and the board has no pull-down on this net. Add one (e.g.
+           10k) at the laser driver's enable input so that "floating" reads as
+           "locked", and keep the physical cut in the laser's supply.
          * CRITICAL SAFETY NOTE: "High=Spin / Low=Brake" describes what
            firmware actively drives once it's running - it says nothing
            about what the physical brake mechanism itself does when this
