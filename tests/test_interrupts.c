@@ -210,7 +210,7 @@ static void test_error_state(int *failures)
     system_error_flag = 1;
     active_tool = TOOL_LASER_ENGRAVER;
     HAL_TIM_PeriodElapsedCallback(&t3);
-    TEST_ASSERT(wrote(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "the laser interlock is opened");
+    TEST_ASSERT(wrote(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "the laser interlock is opened");
     world();
     system_error_flag = 1;
     active_tool = TOOL_DRILL;
@@ -233,12 +233,12 @@ static void test_multinode_platform(int *failures)
     TEST_ASSERT(target_temperature == 0 && laser_power_setpoint == 0 && steps_remaining == 0, "the safe state clears the heater target, the laser power and the motion");
     TEST_ASSERT(fake_tim_compare[0] == 0, "both PWM outputs are at zero");
     TEST_ASSERT(wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET) && wrote(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET) && wrote(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET), "the driver is disabled and the drill brake and the iron heater lines are low");
-    TEST_ASSERT(!wrote(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "the laser interlock is written only when the laser is the tool");
+    TEST_ASSERT(!wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_RESET), "the safe state never enables the stepper driver");
 
     world();
     active_tool = TOOL_LASER_ENGRAVER;
     MultiNode_PlatformSafeState();
-    TEST_ASSERT(wrote(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "with the laser as the tool the interlock is opened too");
+    TEST_ASSERT(wrote(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "with the laser as the tool the interlock is opened too");
 
     fake_uid[0] = 0x00000001u; fake_uid[1] = 0x00000000u; fake_uid[2] = 0x00000000u;
     TEST_ASSERT(MultiNode_PlatformSerial() == 1u, "the serial of a chip with only the first word set is that word");

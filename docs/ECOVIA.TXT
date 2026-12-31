@@ -144,15 +144,10 @@ ID4   ID3   ID2   ID1   ID0  |  ID (HEX)  |  ASSIGNED TOOL / MODULE FUNCTION
 * Pin PB5  -> Connected internally / auxiliary stage
   --> [Motor / 3D Printer modes]     : DIR direction line for the TMC2209 driver.
   --> [AOI Inspection mode]          : Not used. The AOI tool's light is the ring on CONN_LED2, now driven via PA7/SPI1 (see [3] above), controlled entirely over CAN.
-* Pin PB6  -> Connected on the `CONN_MOT`/laser-interlock nets
+* Pin PB6  -> Connected to the stepper driver (no connector pin)
   --> [Motor / 3D Printer modes]     : TMC2209 enable/disable ENN line.
-  --> [Laser Engraver mode]          : Safety enable line / power interlock.
+  --> [Laser Engraver mode]          : Driver disabled; the laser interlock is PB9, see [7].
   --> [Drill mode]                   : Not used - drill uses its own dedicated pin (PB9), see [7].
-    * NEEDS ATTENTION AT LAYOUT: if CONN_DRILL's physical pin 1
-      ties to PB6 anywhere on this board, make sure it isn't also
-      tied to PB9 (see [7]) on the same net - two GPIO outputs driving the
-      same wire is a real conflict, not just a documentation detail. See
-      PINOUT_CONNECTORS.TXT section 4 for the same note in more depth.
 * Pin PB0  -> Connected on the `CONN_SEN` connector
   --> [Vacuum Pickup sensor mode]    : TCRT_A0 analog input.
   --> [3D Printer mode]              : Analog ADC input for the hotend NTC thermistor,
@@ -171,7 +166,7 @@ ID4   ID3   ID2   ID1   ID0  |  ID (HEX)  |  ASSIGNED TOOL / MODULE FUNCTION
 -----------------------------------------------------------------------------
 [7] SECONDARY DYNAMIC ASSIGNMENTS (`CONN_DRILL` EXTERNAL CONTROL WIRING)
 -----------------------------------------------------------------------------
-* Pin PB9  -> [Drill mode] : DRILL_BRAKE (BL4260 brake line, High=Spin / Low=Brake - its own dedicated pin, not shared with the stepper tools' PB6/TMC_ENN. Connected to Pin 1 of `CONN_DRILL` - see the layout note under [5] above.)
+* Pin PB9  -> [Drill mode] : DRILL_BRAKE (BL4260 brake line, High=Spin / Low=Brake - its own dedicated pin, not shared with the stepper tools' PB6/TMC_ENN. Connected to Pin 1 of `CONN_DRILL`.) [Laser Engraver mode] : safety interlock on the same pin, High=Armed / Low=Locked.
 * Pin PA3  -> [Drill / 3D Printer mode] : FGIN (Tachometer input from the BL4260 motor and the EFB0424VHD-CP0 layer fan, connected to Pin 3 of `CONN_DRILL`. Real pulse capture via the EXTI3 interrupt).
        * MUTANT ROUTINE NOTE: When Drill or 3D-Printer mode is active, the firmware switches the SYSCFG->EXTICR register to route the EXTI3 interrupt channel to Port A (PA3) instead of Port B (PB3).
 * Pin PA4 -> [Drill mode] : FRIN (Direct digital output to Pin 2 of `CONN_DRILL` to reverse the drill shaft's rotation direction).

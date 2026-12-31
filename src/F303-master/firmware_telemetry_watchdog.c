@@ -80,11 +80,11 @@ void Watchdog_Safety_Laser(void) {
     if (laser_power_setpoint > 0 && (tick_age_ms(HAL_GetTick(), laser_last_kick_tick) > 250)) {
         laser_power_setpoint = 0;
         __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-        // Per CANBUS.TXT's documented polarity (PB6 LOW = safe/locked, PB6
+        // Per CANBUS.TXT's documented polarity (PB9 LOW = safe/locked, PB9
         // HIGH = armed), a safety timeout must drive this LOW to lock the
         // interlock, not HIGH - see the POLARITY WARNING on the RX handler
         // above, which applies here too and still needs physical verification.
-        HAL_GPIO_WritePin(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // Lock interlock (safe)
+        HAL_GPIO_WritePin(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // Lock interlock (safe)
         RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_COMMS_WATCHDOG);
     }
 }
@@ -93,7 +93,7 @@ void Watchdog_Safety_Laser(void) {
 // have one, but a lost-comms drill would have
 // spun at whatever speed was last commanded indefinitely). Same 250ms
 // threshold and shutdown pattern as the laser above, but also actively
-// brakes (PB6 LOW) rather than just cutting PWM - coasting a cutting bit
+// brakes (PB9 LOW) rather than just cutting PWM - coasting a cutting bit
 // down under its own momentum isn't good enough for a safety timeout.
 void Watchdog_Safety_Drill(void) {
     if (active_tool != TOOL_DRILL) return;

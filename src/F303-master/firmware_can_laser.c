@@ -32,18 +32,13 @@ void Handle_CAN_Laser(void) {
                     
                     // rxData[1] is the master's explicit interlock/safety
                     // command, independent of the power setpoint above -
-                    // follows CANBUS.TXT literally: 0x01=armed=PB6 HIGH,
-                    // 0x00=safe/locked=PB6 LOW.
-                    // POLARITY WARNING: this pin is physically shared with
-                    // TMC_ENN (active-low ENABLE on the stepper driver, in
-                    // other tool modes). If the laser's actual interlock relay
-                    // was wired assuming that same active-low-enable sense,
-                    // PB6 LOW here would mean "enabled" - the OPPOSITE of what
-                    // CANBUS.TXT documents (PB6 LOW = safe/locked). Verify
-                    // against the real interlock circuit before relying on
-                    // this with the laser powered - getting this backwards
-                    // means the laser could fire when you expect it locked.
-                    HAL_GPIO_WritePin(TMC_ENN_PORT, LASER_SAFETY_PIN,
+                    // follows CANBUS.TXT literally: 0x01=armed=PB9 HIGH,
+                    // 0x00=safe/locked=PB9 LOW.
+                    // POLARITY WARNING: verify against the real interlock
+                    // circuit before relying on this with the laser
+                    // powered - an input that reads LOW as "enabled"
+                    // could fire the laser when you expect it locked.
+                    HAL_GPIO_WritePin(LASER_SAFETY_PORT, LASER_SAFETY_PIN,
                         (rxData[1] == 0x01) ? GPIO_PIN_SET : GPIO_PIN_RESET);
                 }
 

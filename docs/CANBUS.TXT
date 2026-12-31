@@ -873,7 +873,7 @@ ID: 0x140 [Master -> URTC Tool Head]
 DLC: 2 bytes
 Data:
   - rxData[0]: Motor speed per PWM cycle towards PA8 (0 to 255)
-               0x00 = Full stop (0% duty cycle + active brake on PB6)
+               0x00 = Full stop (0% duty cycle + active brake on PB9)
                > 0  = Active speed modulation via TIM1_CH1 (releases brake)
   - rxData[1]: Rotation direction (FRIN on pin PA4)
                0x01 = Counter-clockwise (High level)
@@ -937,11 +937,11 @@ DLC: 2 bytes
 Data:
   - rxData[0]: Laser diode emission power (PWM: 0 to 255 on PA8/TIM1_CH1)
   - rxData[1]: Safety/protection control line state / Interlock
-               0x00 = Safe mode (laser locked / PB6 LOW)
-               0x01 = Interlock armed and ready (PB6 HIGH)
+               0x00 = Safe mode (laser locked / PB9 LOW)
+               0x01 = Interlock armed and ready (PB9 HIGH)
   Note: The firmware includes a 250ms communication watchdog. If power is
         set and no refresh frames arrive, the PWM is shut off and the
-        interlock opens (PB6=0).
+        interlock opens (PB9=0).
 
 ID: 0x165 [URTC Tool Head -> Master] (Automatic telemetry every 150ms)
 DLC: 1 byte

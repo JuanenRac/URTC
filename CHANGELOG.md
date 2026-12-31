@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The laser interlock reaches its connector:** it is now driven on PB9, which is wired to pin 1 of CONN_DRILL; it was driven on PB6, which reaches no connector. PB9 is high to arm and low to lock, and is low at start, on a watchdog timeout, on an error and before a restart; with the laser tool the stepper driver now stays disabled. The pin floats during a reset, so a pull-down at the laser driver and a physical cut in its supply are still required.
 - **Stopping a motor always stops it:** a stop order that arrived in the middle of a step made the step count wrap round, so that the motor went on turning; the count now stays at zero.
 - **A clear-error order never lifts a latched emergency stop:** a stop that arrived while another error was latched was lost when that error was cleared; the order is now refused while the stop is in force.
 

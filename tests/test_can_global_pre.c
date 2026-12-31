@@ -114,11 +114,11 @@ void run_can_global_pre_tests(int *failures)
     TEST_ASSERT(gpio_wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET), "reset path disables stepper drivers (ENN high)");
     TEST_ASSERT(gpio_wrote(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET), "reset path brakes the drill");
     TEST_ASSERT(gpio_wrote(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET), "reset path switches the heater off");
-    TEST_ASSERT(!gpio_wrote(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "non-laser tools: the shared PB6 pin is not re-driven low");
+    TEST_ASSERT(!gpio_wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_RESET), "the stepper enable is never driven low again");
 
     active_tool = TOOL_LASER_ENGRAVER;
     TEST_ASSERT(send_expect_reset(4, magic) == 1, "0x7F0 with the magic also resets with the laser tool active");
-    TEST_ASSERT(gpio_wrote(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "laser tool: interlock line driven to its locked level");
+    TEST_ASSERT(gpio_wrote(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET), "laser tool: interlock line driven to its locked level");
     active_tool = TOOL_SOLDERING_IRON;
 
     for (int i = 0; i < 4; i++) {

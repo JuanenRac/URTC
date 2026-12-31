@@ -62,7 +62,7 @@ static void reset_world(void)
     expansion_board_type = free_tool_selection = device_serial_number = mlx_sensor_variant = 0;
     solder_spool_position = 0;
     fake_pin_set(DRILL_FRIN_PORT, DRILL_FRIN_PIN, GPIO_PIN_RESET);
-    fake_pin_set(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET);
+    fake_pin_set(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET);
     static uint32_t base = 0;
     base += 1000000u;          // every scenario starts long after the previous save, so the write limiter is not in the way
     fake_tick = base;
@@ -227,7 +227,7 @@ static void test_save(int *failures)
 
     reset_world();
     active_tool = TOOL_LASER_ENGRAVER; laser_power_setpoint = 60;
-    fake_pin_set(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_SET);
+    fake_pin_set(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_SET);
     SavedState_MaybeSave();
     s = stored();
     TEST_ASSERT(s.laser_power == 60 && s.laser_interlock == 1 && s.drill_speed == 0, "laser: power and interlock state are saved");

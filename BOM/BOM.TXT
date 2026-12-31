@@ -127,7 +127,7 @@ R39         1          330R                R0402           Series protection, ST
 R40         1          4K7                 R0402           Pull-up to +3V3, TCRT_A0 (PB0) - NTC divider
 R41         1          220R                R0402           Series protection, HOTEND_FAN_PWM (PA5)
 R42         1          220R                R0402           Series protection, HOTEND_FAN_FG (PA6)
-R43         1          220R                R0402           Series protection, DRILL_BRAKE (PB9's own
+R43         1          220R                R0402           Series protection, DRILL_BRAKE / laser interlock (PB9,
                                                             dedicated pin, separate from the shared stepper
                                                             TMC_ENN on PB6 - see PINOUT.TXT Block 6/7)
 

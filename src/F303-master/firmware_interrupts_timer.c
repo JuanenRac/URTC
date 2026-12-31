@@ -61,12 +61,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
         // harm by continuing to run - left running (htim2 intentionally not
         // zeroed) so it can keep dissipating residual heat.
         if (active_tool == TOOL_LASER_ENGRAVER) {
-            HAL_GPIO_WritePin(TMC_ENN_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // interlock locked
+            HAL_GPIO_WritePin(LASER_SAFETY_PORT, LASER_SAFETY_PIN, GPIO_PIN_RESET); // interlock locked
         }
         // PWM=0 alone doesn't stop a spinning drill bit - it coasts freely.
         // DRILL_ENN's polarity is LOW=brake, HIGH=spin. Its own pin now, so
-        // this can't interact with the stepper ENN write above regardless
-        // of ordering.
+        // this can't interact with the stepper ENN.
         if (active_tool == TOOL_DRILL) {
             HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET);
         }
