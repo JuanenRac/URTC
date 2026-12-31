@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The compatibility table is current:** `docs/COMPATIBILITY.md` is copied again from URTC-COMMON 0.4.0 and names the current version of every project.
+
 ### Fixed
 
 - **The laser interlock reaches its connector:** it is now driven on PB9, which is wired to pin 1 of CONN_DRILL; it was driven on PB6, which reaches no connector. PB9 is high to arm and low to lock, and is low at start, on a watchdog timeout, on an error and before a restart; with the laser tool the stepper driver now stays disabled. The pin floats during a reset, so a pull-down at the laser driver and a physical cut in its supply are still required.
