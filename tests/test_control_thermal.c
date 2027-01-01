@@ -162,7 +162,7 @@ static void zero_set_point_is_off(int *failures)
     solder_at(910);
     TEST_ASSERT(heater_pin() == PIN_HIGH, "the iron heats below its set-point");
     target_temperature = 0;
-    solder_at(0);
+    solder_at(18);
     TEST_ASSERT(current_temperature <= 2 && heater_pin() == PIN_LOW, "a set-point of 0 turns the iron off with a reading of 2 C or less");
 
     world(TOOL_3D_PRINTER);
