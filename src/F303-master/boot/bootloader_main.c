@@ -20,6 +20,7 @@
 #endif
 #include "urtc_boot_session.h"
 #include "urtc_boot_return.h"
+#include "urtc_boot_confirm.h"
 
 #ifndef URTC_CAN_BOOT_SJW_TQ
 #define URTC_CAN_BOOT_SJW_TQ 1u
@@ -204,6 +205,7 @@ int main(void) {
                 } else if (rxHeader.StdId == URTC_CAN_ID_BOOTLOADER_SERIAL_CHUNK && rxHeader.DLC == 8) {
                     HandleSerialChunk(rxData);
                 } else if (rxHeader.StdId == CAN_ID_START_UPDATE && rxHeader.DLC == 8) {
+                    URTC_BOOT_CONFIRM_REG = 0; // a new image starts its count from nothing
                     enter_update_mode = 1;
                     HandleStartUpdate(rxData);
                     break;
@@ -222,7 +224,8 @@ int main(void) {
         }
     }
 
-    if (!enter_update_mode && app_valid) {
+    // With URTC_BOOT_CONFIRM_LIMIT set, an application that was jumped to that many times and never confirmed is not started again (urtc_boot_confirm.h).
+    if (!enter_update_mode && app_valid && urtc_boot_confirm_take(URTC_BOOT_CONFIRM_LIMIT, &URTC_BOOT_CONFIRM_REG)) {
         JumpToApplication();
         // if we get here, JumpToApplication's sanity check rejected the
         // image despite passing every stored check (shouldn't happen, but
@@ -242,7 +245,7 @@ int main(void) {
         uint8_t rxData[8];
 #if URTC_BL_RETURN_TO_APP_S > 0
         if (urtc_boot_return_to_app_due(HAL_GetTick() - last_frame_tick, URTC_BL_RETURN_TO_APP_S, app_valid, update_in_progress)) {
-            JumpToApplication();
+            if (urtc_boot_confirm_take(URTC_BOOT_CONFIRM_LIMIT, &URTC_BOOT_CONFIRM_REG)) JumpToApplication();
             last_frame_tick = HAL_GetTick(); // the jump was refused: wait a whole period before asking again
         }
 #endif
@@ -260,6 +263,7 @@ int main(void) {
                 } else if (!BlSelect_Accepts((uint16_t)rxHeader.StdId)) {
                     // another head is addressed: this frame is not for this bootloader
                 } else if (rxHeader.StdId == CAN_ID_START_UPDATE && rxHeader.DLC == 8) {
+                    URTC_BOOT_CONFIRM_REG = 0;
                     HandleStartUpdate(rxData);
                 } else if (rxHeader.StdId == CAN_ID_IMG_SIG_CHUNK && rxHeader.DLC == 8) {
                     HandleSigChunk(rxData);

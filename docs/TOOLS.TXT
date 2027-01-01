@@ -103,10 +103,11 @@ Expansion board: none needed.
 =============================================================================
 10. Engraving Laser Diode (10W optical) - ID 0x09
 =============================================================================
-PWM beam power modulation with a hardware safety interlock that locks
-down if host communication is lost.
+PWM beam power modulation with a safety interlock line that the firmware
+drives and drops if host communication is lost. The board has no hardware
+interlock: no door switch or key acts on the laser without the firmware.
 Main board peripherals: dedicated laser PWM line, safety interlock
-input, generic endstop input (optional).
+output, generic endstop input (optional).
 Expansion board: none needed.
 
 =============================================================================

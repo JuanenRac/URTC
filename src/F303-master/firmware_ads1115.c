@@ -33,25 +33,26 @@
 #define ADS1115_OS_START_SINGLE (1 << 15)
 
 static uint16_t ads1115_direct_last_config = 0x8583; // power-on-reset default per the datasheet
+static uint8_t ads1115_direct_write_failed;
 
-void ADS1115_Direct_Configure(uint16_t config_reg) {
-    ads1115_direct_last_config = config_reg;
+static void ADS1115_Direct_WriteConfig(uint16_t config_reg) {
+    const uint8_t bytes[4] = { (ADS1115_I2C_ADDR << 1) | 0, ADS1115_REG_CONFIG, (uint8_t)(config_reg >> 8), (uint8_t)(config_reg & 0xFF) };
+    uint8_t i;
+    ads1115_direct_write_failed = 0;
     ExpansionI2C_Start();
-    ExpansionI2C_WriteByte((ADS1115_I2C_ADDR << 1) | 0);
-    ExpansionI2C_WriteByte(ADS1115_REG_CONFIG);
-    ExpansionI2C_WriteByte((uint8_t)(config_reg >> 8));
-    ExpansionI2C_WriteByte((uint8_t)(config_reg & 0xFF));
+    for (i = 0; i < sizeof bytes; i++) {
+        if (!ExpansionI2C_WriteByte(bytes[i])) ads1115_direct_write_failed = 1;
+    }
     ExpansionI2C_Stop();
 }
 
+void ADS1115_Direct_Configure(uint16_t config_reg) {
+    ads1115_direct_last_config = config_reg;
+    ADS1115_Direct_WriteConfig(config_reg);
+}
+
 void ADS1115_Direct_TriggerConversion(void) {
-    uint16_t start_cfg = ads1115_direct_last_config | ADS1115_OS_START_SINGLE;
-    ExpansionI2C_Start();
-    ExpansionI2C_WriteByte((ADS1115_I2C_ADDR << 1) | 0);
-    ExpansionI2C_WriteByte(ADS1115_REG_CONFIG);
-    ExpansionI2C_WriteByte((uint8_t)(start_cfg >> 8));
-    ExpansionI2C_WriteByte((uint8_t)(start_cfg & 0xFF));
-    ExpansionI2C_Stop();
+    ADS1115_Direct_WriteConfig(ads1115_direct_last_config | ADS1115_OS_START_SINGLE);
     // Not polling the OS bit for conversion-complete here deliberately -
     // same non-blocking reasoning as the slave chip's own copy of this
     // driver: REG read arrives as a separate CAN command, by which time
@@ -59,7 +60,7 @@ void ADS1115_Direct_TriggerConversion(void) {
     // already finished.
 }
 
-int16_t ADS1115_Direct_ReadResult(void) {
+uint8_t ADS1115_Direct_Read(int16_t *value) {
     ExpansionI2C_Start();
     if (!ExpansionI2C_WriteByte((ADS1115_I2C_ADDR << 1) | 0)) { ExpansionI2C_Stop(); return 0; }
     if (!ExpansionI2C_WriteByte(ADS1115_REG_CONVERSION)) { ExpansionI2C_Stop(); return 0; }
@@ -68,5 +69,13 @@ int16_t ADS1115_Direct_ReadResult(void) {
     uint8_t msb = ExpansionI2C_ReadByte(1); // ACK - one more byte to follow
     uint8_t lsb = ExpansionI2C_ReadByte(0); // NACK - last byte
     ExpansionI2C_Stop();
-    return (int16_t)((msb << 8) | lsb);
+    if (ads1115_direct_write_failed) return 0; // the register still holds an older conversion
+    *value = (int16_t)((msb << 8) | lsb);
+    return 1;
+}
+
+int16_t ADS1115_Direct_ReadResult(void) {
+    int16_t value = 0;
+    (void)ADS1115_Direct_Read(&value);
+    return value;
 }

@@ -167,6 +167,18 @@ static void test_ads1115(int *failures)
     i2c_world(0, 0);
     TEST_ASSERT(ADS1115_Direct_ReadResult() == 0, "with no converter the result is 0, not a stale value");
     TEST_ASSERT(fake_i2c_bus.stops == 1, "and the transfer is closed with a STOP");
+    {
+        int16_t value = 123;
+        TEST_ASSERT(ADS1115_Direct_Read(&value) == 0 && value == 123, "with no converter there is no result");
+        i2c_world(0, 0);
+        ADS1115_Direct_TriggerConversion();
+        i2c_world(0, 1);
+        dev_ads->words[0] = 0x0100;
+        TEST_ASSERT(ADS1115_Direct_Read(&value) == 0, "after a trigger that was not taken the old conversion is not given");
+        ADS1115_Direct_TriggerConversion();
+        dev_ads->words[0] = 0x0100;
+        TEST_ASSERT(ADS1115_Direct_Read(&value) == 1 && value == 256, "a trigger that is taken clears it");
+    }
 }
 
 // ---- the SPI bus -----------------------------------------------------------------------------------------------------------------------

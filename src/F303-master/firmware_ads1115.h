@@ -11,5 +11,7 @@
 void ADS1115_Direct_Configure(uint16_t config_reg);
 void ADS1115_Direct_TriggerConversion(void);
 int16_t ADS1115_Direct_ReadResult(void);
+// Reads the result into *value; 0 = no result to give (the converter did not answer, or the last configuration or trigger was not taken).
+uint8_t ADS1115_Direct_Read(int16_t *value);
 
 #endif // FIRMWARE_ADS1115_H

@@ -30,6 +30,7 @@
 #include "firmware_can_weldpulse.h"
 #include "firmware_can_thermalinspection.h"
 #include "firmware_can_slavebridge.h"
+#include "firmware_can_pastejetting.h"
 #include "firmware_persistence.h"
 #include "firmware_blackbox.h"
 #include "firmware_crash_dump.h"
@@ -37,6 +38,7 @@
 #include "firmware_features.h"
 #include "firmware_safety.h"
 #include "urtc_can_ids.h"
+#include "urtc_boot_confirm.h"
 
 volatile ToolMode_t active_tool;
 
@@ -228,6 +230,9 @@ int main(void) {
     uint32_t tick_screen = 0;
     uint32_t tick_pid = 0;
     uint32_t tick_fram_check = 0;
+#if URTC_BOOT_CONFIRM_LIMIT > 0
+    uint8_t boot_confirmed = 0;
+#endif
     
     HAL_Init();
     last_reset_cause = (uint8_t)((__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST) ? 0x01 : 0) |
@@ -547,6 +552,16 @@ int main(void) {
             HAL_GPIO_TogglePin(LED_DIAG_PORT, LED_DIAG_PIN);
         }
 
+#if URTC_BOOT_CONFIRM_LIMIT > 0
+        // The application has stayed up: the bootloader starts its count again (urtc_boot_confirm.h).
+        if (!boot_confirmed && HAL_GetTick() >= URTC_BOOT_CONFIRM_AFTER_MS) {
+            __HAL_RCC_PWR_CLK_ENABLE();
+            HAL_PWR_EnableBkUpAccess();
+            URTC_BOOT_CONFIRM_REG = 0;
+            boot_confirmed = 1;
+        }
+#endif
+
         // Multinode discovery answer and status frame (does nothing while the switch is off)
         MultiNode_Service();
 
@@ -555,6 +570,7 @@ int main(void) {
 
         // The end of an update of the expansion slave (signature check, confirmation) runs here, not in the receive interrupt that noted it
         SlaveBridge_Service();
+        PasteValve_Service();
 
         // Health frame and oscillator trim (do nothing while their switches are off)
         Features_Service();

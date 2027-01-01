@@ -18,6 +18,7 @@
 #include "bootloader_oled.h"
 #include "bootloader_protocol.h"
 #include "urtc_boot_session.h"
+#include "urtc_boot_confirm.h"
 #include "../can_bit_timing.h"
 #include "bl_serial_vectors.h"
 #include "urtc_bl_serial.h"
@@ -264,6 +265,37 @@ static void install_application(void)
     HAL_FLASH_Program(FLASH_TYPEPROGRAM_HALFWORD, MAIN_APP_ADDR, 0x1000);
     HAL_FLASH_Program(FLASH_TYPEPROGRAM_HALFWORD, MAIN_APP_ADDR + 2, 0x2000);
     HAL_FLASH_Lock();
+}
+
+// ---- an application that never confirms (URTC_BOOT_CONFIRM_LIMIT) ------------------------------------------------------------------------------
+static void test_boot_confirmation(int *failures)
+{
+    // the rule itself
+    uint32_t reg = 0xFFFFFFFFu;
+    TEST_ASSERT(urtc_boot_confirm_take(0, &reg) == 1 && reg == 0xFFFFFFFFu, "with the limit at 0 the application is always started and nothing is counted");
+    TEST_ASSERT(urtc_boot_confirm_take(3, &reg) == 1 && urtc_boot_confirm_count(reg) == 1, "a register without the mark counts as no attempt");
+    TEST_ASSERT(urtc_boot_confirm_take(3, &reg) == 1 && urtc_boot_confirm_take(3, &reg) == 1 && urtc_boot_confirm_count(reg) == 3, "three attempts are allowed");
+    TEST_ASSERT(urtc_boot_confirm_take(3, &reg) == 0 && urtc_boot_confirm_count(reg) == 3, "the fourth is not");
+
+    // the bootloader
+    boot_world();
+    install_application();
+    URTC_BOOT_CONFIRM_REG = 0;
+    run_boot(900);
+    TEST_ASSERT(urtc_boot_confirm_count(URTC_BOOT_CONFIRM_REG) == (URTC_BOOT_CONFIRM_LIMIT > 0 ? 1u : 0u), "a jump to the application is counted only with the switch on");
+#if URTC_BOOT_CONFIRM_LIMIT > 0
+    boot_world();
+    install_application();
+    URTC_BOOT_CONFIRM_REG = URTC_BOOT_CONFIRM_MAGIC | URTC_BOOT_CONFIRM_LIMIT;
+    run_boot(900);
+    TEST_ASSERT(urtc_boot_confirm_count(URTC_BOOT_CONFIRM_REG) == URTC_BOOT_CONFIRM_LIMIT, "at the limit the application is not started again");
+#endif
+    boot_world();
+    URTC_BOOT_CONFIRM_REG = URTC_BOOT_CONFIRM_MAGIC | 3u;
+    uint8_t start[8] = {0, 0, 0x03, 0xE8, 0x03, 0x03, 0xCC, 0x01};
+    push(CAN_ID_START_UPDATE, 8, 0, 0, start);
+    run_boot(900);
+    TEST_ASSERT(URTC_BOOT_CONFIRM_REG == 0, "starting an update clears the count");
 }
 
 // ---- addressing by serial number (0x7EA / 0x7EB) ----------------------------------------------------------------------------------------------
@@ -535,6 +567,7 @@ void run_bootloader_boot_tests(int *failures)
 {
     test_display(failures);
     test_main_loop(failures);
+    test_boot_confirmation(failures);
     test_serial_selection(failures);
     test_programmed_serial(failures);
     test_serial_record_storage(failures);

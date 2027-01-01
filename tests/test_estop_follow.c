@@ -598,6 +598,29 @@ static void test_the_silence_over_the_bus_through_the_glue(int *failures)
     TEST_ASSERT(r && r->dlc == 8 && r->data[6] == 0 && r->data[7] == 0, "with the switch off the silence in force is 0");
 }
 
+// A master that reboots starts its sequence again. The head keeps the last one it took, so the restarted master is heard as a repeat: the head
+// latches by silence and stays latched, whatever the new epoch says, until the count passes the one it remembers. It fails towards the stop.
+static void test_a_restarted_master_cannot_release_until_its_count_passes(int *failures)
+{
+    boot_with(FEAT_ESTOP_FOLLOW);
+    make_ready(100000);
+    frame_kind(100010, ESTOPF_KIND_ALIVE, ESTOPF_ALIVE_OK, 0, 3, 5000);
+    TEST_ASSERT(system_error_flag == 0, "ready and hearing the master at sequence 5000");
+
+    frame_kind(101000, ESTOPF_KIND_ALIVE, ESTOPF_ALIVE_OK, 0, 9, 1);   // rebooted: count and epoch are new
+    Safety_Service();
+    TEST_ASSERT(system_error_flag == 1 && Safety_ErrorReason() == URTC_ERROR_REASON_ESTOP_SILENCE, "its heartbeats do not count: the head latches by silence");
+
+    frame_kind(101010, ESTOPF_KIND_TRIP, 1, 0, 9, 2);                  // even a trip that carries the new epoch
+    frame_kind(101015, ESTOPF_KIND_ALIVE, ESTOPF_ALIVE_OK, 0, 9, 3);
+    frame_kind(101020, ESTOPF_KIND_RELEASE, 0, 0, 9, 4);
+    TEST_ASSERT(system_error_flag == 1, "and its release is refused");
+
+    frame_kind(102000, ESTOPF_KIND_ALIVE, ESTOPF_ALIVE_OK, 0, 9, 5001);
+    frame_kind(102005, ESTOPF_KIND_RELEASE, 0, 0, 9, 5002);
+    TEST_ASSERT(system_error_flag == 0, "once the count has passed, the release is taken");
+}
+
 #if URTC_ESTOP_MASTER_ANNOUNCE
 // ---- the silence announced by the master (only in the suite built with the option on) --------------------------------------------------------
 static uint8_t announce_bytes(uint32_t now_ms, uint8_t source, uint16_t ms, uint16_t seq, uint8_t spoil, uint32_t dlc)
@@ -695,6 +718,7 @@ int main(void)
     test_a_malformed_frame_and_a_wrong_length_are_a_stop(&failures);
     test_the_clear_error_command_does_not_lift_a_stop(&failures);
     test_the_clear_error_command_does_not_lift_a_stop_latched_after_another_error(&failures);
+    test_a_restarted_master_cannot_release_until_its_count_passes(&failures);
     test_the_configured_silence_reaches_the_glue(&failures);
     test_the_wire_vectors(&failures);
     test_the_silence_over_the_bus_through_the_glue(&failures);

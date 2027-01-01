@@ -48,6 +48,7 @@ void fake_hal_reset_recording(void)
     fake_exti_last_pin = 0;
     fake_i2c_tx_hook = 0;
     fake_i2c_rx_hook = 0;
+    fake_i2c_mem_read_hook = 0;
     fake_i2c_listen_count = fake_i2c_slave_rx_count = fake_i2c_slave_tx_count = 0;
     fake_i2c_slave_rx_buffer = 0;
     fake_i2c_slave_rx_len = fake_i2c_slave_tx_len = 0;
@@ -262,7 +263,9 @@ HAL_StatusTypeDef HAL_I2C_Mem_Write(I2C_HandleTypeDef *h, uint16_t dev, uint16_t
 
 HAL_StatusTypeDef HAL_I2C_Mem_Read(I2C_HandleTypeDef *h, uint16_t dev, uint16_t mem, uint16_t memsize, uint8_t *data, uint16_t size, uint32_t timeout)
 {
-    (void)h; (void)dev; (void)memsize; (void)timeout;
+    (void)h; (void)memsize; (void)timeout;
+    if (fake_i2c_mem_read_hook) return fake_i2c_mem_read_hook(dev, mem, data, size);   // a device model plays the bus (fake_i2c_bus.c)
+    (void)dev;
     if (fake_fram_fail_reads) return HAL_ERROR;
     if ((uint32_t)mem + size > FAKE_FRAM_SIZE) return HAL_ERROR;
     memcpy(data, fake_fram + mem, size);
@@ -427,6 +430,7 @@ void HAL_PWR_EnableBkUpAccess(void) { fake_bkup_access_calls++; }
 // ---- the hardware I2C of the expansion slave and its PWM timer ------------------------------------------------------------------------------
 HAL_StatusTypeDef (*fake_i2c_tx_hook)(uint16_t addr, uint8_t *data, uint16_t len);
 HAL_StatusTypeDef (*fake_i2c_rx_hook)(uint16_t addr, uint8_t *data, uint16_t len);
+HAL_StatusTypeDef (*fake_i2c_mem_read_hook)(uint16_t addr, uint16_t mem, uint8_t *data, uint16_t len);
 int fake_i2c_listen_count, fake_i2c_slave_rx_count, fake_i2c_slave_tx_count;
 uint8_t *fake_i2c_slave_rx_buffer;
 uint16_t fake_i2c_slave_rx_len, fake_i2c_slave_tx_len;

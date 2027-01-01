@@ -1089,6 +1089,14 @@ Data:
   Note: Same 250ms communication watchdog as the soldering iron's own
         0x130 (shared solder_iron_last_kick_tick field) - a lost link
         with the heater active shuts it down the same way.
+  Blower floor: a set-point above 0 with a blower duty below 51 (build
+        value URTC_HOTAIR_MIN_BLOWER, 0 = no floor) is not taken: the target
+        is set to 0, the heater stays off and the board latches the fan
+        stall error (URTC_HOTAIR_LOW_BLOWER_ERROR, 0 = refuse only).
+  Cooling: while the measured temperature is 100 C or more
+        (URTC_HOTAIR_COOL_ABOVE_C, 0 = off) a stop, an error or a blower
+        order of 0 leaves the blower running at half duty instead of off.
+        A restart into the bootloader still stops it.
 
 ID: 0x1F0 [Master -> URTC Tool Head]
 Wire Harnessing/Crimping Actuator motor control
@@ -1346,6 +1354,12 @@ Data:
         generated locally on the expansion board's own TIM1, not routed
         from this board over a cable - see slave_pwm.c's own note on
         its 1us counter resolution.
+  Continuous output: a duty above 0 with duration 0 is refused
+        (URTC_PASTE_ALLOW_CONTINUOUS=1 accepts it). The slave also ends a
+        continuous channel 1000 ms after the last pulse command of that
+        channel (URTC_SLAVE_CONTINUOUS_LIMIT_MS, 0 = no limit), so whoever
+        wants it longer repeats the command. A latched error, a safe stop
+        and 0x7F0 stop the four channels.
 
 -----------------------------------------------------------------------------
 FUNCTIONAL TESTING HEAD (doc tool #7, 0x240-0x243) - see this project's
@@ -1386,6 +1400,12 @@ Data:
                   depends on whatever PGA gain was last configured via
                   0x240, which is why this stays raw rather than this
                   board guessing at a conversion.
+  No answer means no valid result: the converter did not answer, did not
+  take the configuration or trigger, or (on the slave) nothing has been
+  converted yet, the conversion is still running or it failed. The slave
+  says which in its register 0x23: 0xA0 none, 0xA1 valid, 0xA2 pending,
+  0xA3 error; a slave without that register answers 0 and is read as
+  before. URTC_ADS_SILENT_ON_FAILURE=0 answers in every case.
 
 -----------------------------------------------------------------------------
 PCB ADVANCED INSPECTION (doc tool #13, 0x250-0x255) - same dual-path
@@ -1537,7 +1557,12 @@ Data:
     malformed frame extremely unlikely.
 Effect: cuts power to every actuator inline (motors, heaters, laser -
         not deferred to a future loop iteration), then resets the chip.
-        The bootloader takes over from here.
+        The bootloader takes over from here. The stepper drivers of both
+        boards are disabled and the channels of the paste valve stopped.
+  Boot confirmation (build value URTC_BOOT_CONFIRM_LIMIT, 0 = off, the
+        default): with a limit N the bootloader counts the starts of an
+        application that never confirmed itself and stays in the bootloader
+        after N of them; the application confirms after 5 s of running.
 
 ID: 0x7F1 [Master -> URTC Tool Head, handled by the BOOTLOADER]
 Start update

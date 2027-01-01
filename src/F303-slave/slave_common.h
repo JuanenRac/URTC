@@ -72,6 +72,12 @@ extern uint8_t mlx_sensor_variant; // MLX_VARIANT_* - which MLX9064x family memb
 #endif
 #endif
 
+// The words of a Melexis camera are read as one block from their address (repeated start), as its datasheet shows. 1 = the address is written and the
+// transfer closed, and then each word is read on its own, as this firmware did before. Neither has been tried with a real camera on this board.
+#ifndef URTC_SLAVE_MLX_SPLIT_READ
+#define URTC_SLAVE_MLX_SPLIT_READ 0
+#endif
+
 // -----------------------------------------------------------------------
 // Local sensor bus (I2C2) addresses
 // -----------------------------------------------------------------------
@@ -105,6 +111,13 @@ extern uint8_t mlx_sensor_variant; // MLX_VARIANT_* - which MLX9064x family memb
 #define REG_ADS_CONFIGURE         0x20 // write, 2 bytes: forwarded near-verbatim into the ADS1115's own 16-bit config register (see slave_i2c_sensors.c) - this chip doesn't interpret the bitfields, just relays them, same "generic passthrough" philosophy as the main board's own SPI passthrough to the expansion driver
 #define REG_ADS_TRIGGER           0x21 // write, 0 bytes - starts a single-shot conversion using whatever config REG_ADS_CONFIGURE last set (or the chip's own power-on default if never set)
 #define REG_ADS_READ              0x22 // read, 2 bytes: the most recent completed conversion result, raw signed 16-bit ADC counts exactly as the ADS1115 itself reports them - scaling to volts depends on the PGA gain field in whatever config was last sent, which is why this stays raw rather than this firmware guessing at a conversion
+
+#define REG_ADS_STATUS            0x23 // read, 1 byte: one of ADS_STATUS_* below - whether what REG_ADS_READ returns is the result of the last conversion asked for. A slave application without this register answers 0.
+
+#define ADS_STATUS_NONE           0xA0 // nothing has been converted since start-up or since the last configuration
+#define ADS_STATUS_VALID          0xA1 // REG_ADS_READ holds the result of the last conversion asked for
+#define ADS_STATUS_PENDING        0xA2 // the conversion is not finished
+#define ADS_STATUS_ERROR          0xA3 // the converter did not answer
 
 #define REG_PWM_CONFIGURE         0x30 // write, 3 bytes: channel (1 byte, 0-3) + frequency in Hz (2 bytes, big-endian) - sets up a channel without starting it
 #define REG_PWM_PULSE             0x31 // write, 3 bytes: channel (1 byte) + duty percent (1 byte, 0-100) + pulse duration in ms (1 byte, 0=continuous until REG_PWM_STOP) - starts output

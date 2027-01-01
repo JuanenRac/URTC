@@ -15,6 +15,12 @@
 // millisecond precision - 1us resolution is 1000x finer than that).
 #define TIM1_COUNTER_CLOCK_HZ 1000000UL
 
+// A continuous pulse (duration 0) ends this many milliseconds after the last PWM_Pulse of its own channel: other traffic on the link does not keep it
+// on. The master repeats the pulse command to hold it. 0 turns the limit off (the output then stays on while the link is alive, as before).
+#ifndef URTC_SLAVE_CONTINUOUS_LIMIT_MS
+#define URTC_SLAVE_CONTINUOUS_LIMIT_MS 1000u
+#endif
+
 // volatile: written from PWM_Pulse/PWM_Stop (called from the I2C1 slave RX
 // interrupt via slave_i2c_link.c's own register dispatch), read/decremented
 // from PWM_Tick in the main loop.
@@ -28,6 +34,12 @@ static volatile uint32_t pulse_start_tick[PWM_CHANNEL_COUNT] = {0};
 // to avoid retuning the single shared ARR out from under a channel that's
 // already running. Same volatile reasoning as pulse_duration_ms above.
 static volatile uint8_t channel_active[PWM_CHANNEL_COUNT] = {0};
+static volatile uint8_t channel_duty_percent[PWM_CHANNEL_COUNT] = {0}; // what was asked for: the compare value follows it when the period changes
+
+// A channel whose pin carries the sensor bus in this build (PA9/PA10 with URTC_SLAVE_I2C2_PRESET=1) is not an output: it is never configured or started.
+static uint8_t PWM_ChannelUsable(uint8_t channel) {
+    return (uint8_t)(!(URTC_SLAVE_I2C2_PORT == GPIOA && (URTC_SLAVE_I2C2_PINS & (GPIO_PIN_8 << channel)) != 0));
+}
 
 void PWM_Init(void) {
     __HAL_RCC_TIM1_CLK_ENABLE();
@@ -38,7 +50,9 @@ void PWM_Init(void) {
     // board's own STM32F303CC - not a coincidence, both chips are the
     // same F3 family and share this peripheral's pin mapping convention).
     GPIO_InitTypeDef GPIO_InitStruct = {0};
-    GPIO_InitStruct.Pin = GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11;
+    for (uint8_t ch = 0; ch < PWM_CHANNEL_COUNT; ch++) {
+        if (PWM_ChannelUsable(ch)) GPIO_InitStruct.Pin |= (uint16_t)(GPIO_PIN_8 << ch);
+    }
     GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
@@ -84,7 +98,7 @@ static uint32_t ChannelToHalChannel(uint8_t channel) {
 }
 
 void PWM_Configure(uint8_t channel, uint16_t frequency_hz) {
-    if (channel >= PWM_CHANNEL_COUNT || frequency_hz == 0) return;
+    if (channel >= PWM_CHANNEL_COUNT || frequency_hz == 0 || !PWM_ChannelUsable(channel)) return;
     // TIM1's ARR is a single register shared by all 4 output-compare
     // channels - there's no way for 2 channels to genuinely run 2
     // different frequencies at once on this hardware. Refusing to retune
@@ -105,11 +119,16 @@ void PWM_Configure(uint8_t channel, uint16_t frequency_hz) {
     // to the slowest frequency this timer can actually represent instead.
     if (period > 0xFFFF) period = 0xFFFF;
     __HAL_TIM_SET_AUTORELOAD(&htim1, period);
+    // A running output keeps its duty cycle at the new period.
+    if (channel_active[channel]) {
+        __HAL_TIM_SET_COMPARE(&htim1, ChannelToHalChannel(channel), ((uint32_t)channel_duty_percent[channel] * (period + 1)) / 100);
+    }
 }
 
 void PWM_Pulse(uint8_t channel, uint8_t duty_percent, uint8_t duration_ms) {
-    if (channel >= PWM_CHANNEL_COUNT) return;
+    if (channel >= PWM_CHANNEL_COUNT || !PWM_ChannelUsable(channel)) return;
     if (duty_percent > 100) duty_percent = 100;
+    channel_duty_percent[channel] = duty_percent;
     uint32_t arr = __HAL_TIM_GET_AUTORELOAD(&htim1);
     uint32_t ccr = ((uint32_t)duty_percent * (arr + 1)) / 100;
     __HAL_TIM_SET_COMPARE(&htim1, ChannelToHalChannel(channel), ccr);
@@ -137,7 +156,8 @@ void PWM_Tick(void) {
     // however long the passes of the loop took; the comparison is on the difference so that it survives the wrap of the 32-bit counter.
     uint32_t now = HAL_GetTick();
     for (uint8_t ch = 0; ch < PWM_CHANNEL_COUNT; ch++) {
-        if (pulse_duration_ms[ch] > 0 && (uint32_t)(now - pulse_start_tick[ch]) >= pulse_duration_ms[ch]) {
+        uint32_t limit_ms = pulse_duration_ms[ch] > 0 ? pulse_duration_ms[ch] : URTC_SLAVE_CONTINUOUS_LIMIT_MS;
+        if (channel_active[ch] && limit_ms > 0 && (uint32_t)(now - pulse_start_tick[ch]) >= limit_ms) {
             PWM_Stop(ch);
         }
     }

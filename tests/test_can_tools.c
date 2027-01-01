@@ -37,7 +37,7 @@ void TIM1_TRG_COM_TIM17_IRQHandler(void);
 
 // ---- recorders for the modules this suite does not link --------------------------------------------------------------------
 static uint8_t i2c_writes, i2c_reg, i2c_len, i2c_data[8];
-static uint8_t slave_read_ok, slave_read_value[2];
+static uint8_t slave_read_ok, slave_read_value[2], slave_ads_status, ads_read_fails;
 static uint8_t i2c_checked_calls;   // which of the two families of calls the handlers made (the checked ones carry the CRC-8 of the link)
 uint8_t ExpansionI2C_SlaveWriteRegister(uint8_t reg, const uint8_t *data, uint8_t len)
 {
@@ -55,6 +55,10 @@ uint8_t ExpansionI2C_SlaveReadRegister(uint8_t reg, uint8_t *data, uint8_t len)
     i2c_reg = reg;
     if (!slave_read_ok) {
         return 0;
+    }
+    if (reg == 0x23) {
+        data[0] = slave_ads_status;
+        return 1;
     }
     memcpy(data, slave_read_value, len);
     return 1;
@@ -80,7 +84,8 @@ static uint16_t ads_config;
 static int16_t ads_result;
 void ADS1115_Direct_Configure(uint16_t config_reg) { ads_configured++; ads_config = config_reg; }
 void ADS1115_Direct_TriggerConversion(void) { ads_triggered++; }
-int16_t ADS1115_Direct_ReadResult(void) { ads_read++; return ads_result; }
+// the direct converter: ads_read_fails makes it give no result
+uint8_t ADS1115_Direct_Read(int16_t *value) { ads_read++; if (ads_read_fails) return 0; *value = ads_result; return 1; }
 static uint32_t noted_steps;
 static int noted;
 void Features_NoteMove(uint32_t steps) { noted++; noted_steps = steps; }
@@ -209,6 +214,46 @@ static void hotair(int *failures)
     RX(0x1E1, 3, cmd);
     Handle_CAN_HotAirRework();
     TEST_ASSERT(target_temperature == 7, "another identifier is ignored");
+
+    // no heat without air
+    quiet();
+    system_error_flag = 0;
+    system_error_reason = 0;
+    active_tool = TOOL_HOTAIR_REWORK;
+    current_temperature = 25;
+    const uint8_t no_air[3] = { 0x01, 0x2C, 0 };
+    RX(0x1E0, 3, no_air);
+    Handle_CAN_HotAirRework();
+    TEST_ASSERT(target_temperature == 0 && pin_level(T12_PWM_PORT, T12_PWM_PIN) == GPIO_PIN_RESET, "a set-point with the blower at zero is not taken and the heater is off");
+    TEST_ASSERT(system_error_flag == 1 && system_error_reason == URTC_ERROR_REASON_FAN_STALL, "and the refusal is reported as a fan error");
+    quiet();
+    system_error_flag = 0;
+    system_error_reason = 0;
+    const uint8_t little_air[3] = { 0x01, 0x2C, 50 };
+    RX(0x1E0, 3, little_air);
+    Handle_CAN_HotAirRework();
+    TEST_ASSERT(target_temperature == 0 && system_error_flag == 1, "a blower under the minimum does not heat either");
+    quiet();
+    system_error_flag = 0;
+    system_error_reason = 0;
+    const uint8_t enough_air[3] = { 0x01, 0x2C, 51 };
+    RX(0x1E0, 3, enough_air);
+    Handle_CAN_HotAirRework();
+    TEST_ASSERT(target_temperature == 300 && system_error_flag == 0, "the minimum blower heats");
+
+    // a hot nozzle keeps its air when the host asks for none
+    quiet();
+    current_temperature = 250;
+    const uint8_t stop_all[3] = { 0x00, 0x00, 0x00 };
+    RX(0x1E0, 3, stop_all);
+    Handle_CAN_HotAirRework();
+    TEST_ASSERT(target_temperature == 0 && hotair_blower_duty == 0 && fake_tim_compare[0] == DUTY_20KHZ(128), "asked to stop while hot, the blower keeps cooling the nozzle");
+    current_temperature = 60;
+    RX(0x1E0, 3, stop_all);
+    Handle_CAN_HotAirRework();
+    TEST_ASSERT(fake_tim_compare[0] == 0, "a cool nozzle stops its blower");
+    current_temperature = 0;
+    active_tool = TOOL_DRILL;
 }
 
 // ---- laser (0x160) --------------------------------------------------------------------------------------------------------------
@@ -465,6 +510,7 @@ static void printer(int *failures)
 static void expansion(int *failures)
 {
     quiet();
+    system_error_flag = 0;
     const uint8_t pwm[3] = { 0x01, 0x02, 0x03 };
     RX(0x230, 3, pwm);
     Handle_CAN_PasteJetting();
@@ -485,6 +531,35 @@ static void expansion(int *failures)
     Handle_CAN_PasteJetting();
     TEST_ASSERT(i2c_writes == 2, "refused during the boot sequence");
     boot_sequence_active = 0;
+
+    // an output with no end of its own is not relayed, and every stop tells the slave to stop its four channels
+    const uint8_t forever[3] = { 0x01, 50, 0 };
+    RX(0x231, 3, forever);
+    Handle_CAN_PasteJetting();
+    TEST_ASSERT(i2c_writes == 2, "a pulse with no duration is refused");
+    const uint8_t off[3] = { 0x01, 0, 0 };
+    RX(0x231, 3, off);
+    Handle_CAN_PasteJetting();
+    TEST_ASSERT(i2c_writes == 3, "a duty of zero is relayed whatever its duration");
+    quiet();
+    expansion_board_type = 3;
+    system_error_flag = 0;
+    PasteValve_Service();
+    TEST_ASSERT(i2c_writes == 0, "nothing to stop while all is well");
+    system_error_flag = 1;
+    PasteValve_Service();
+    TEST_ASSERT(i2c_writes == 4 && i2c_reg == 0x32 && i2c_len == 1 && i2c_data[0] == 3, "a latched error stops the four channels of the slave");
+    PasteValve_Service();
+    TEST_ASSERT(i2c_writes == 4, "once");
+    system_error_flag = 0;
+    PasteValve_Service();
+    PasteValve_RequestStop();
+    PasteValve_Service();
+    TEST_ASSERT(i2c_writes == 8, "a safe stop asks for the same from the main loop");
+    expansion_board_type = 0;
+    PasteValve_RequestStop();
+    PasteValve_Service();
+    TEST_ASSERT(i2c_writes == 8, "with no advanced expansion board there is no slave to tell");
 
     // crimping uses the stepper driver of the expansion board
     quiet();
@@ -560,6 +635,33 @@ static void expansion(int *failures)
     rx(0x242, 0, NULL);
     Handle_CAN_FlyingProbe();
     TEST_ASSERT(fake_tx_count == 0, "no answer when the expansion board did not answer");
+    {
+        static const uint8_t unavailable[3] = { 0xA0, 0xA2, 0xA3 };
+        int i, answered = 0;
+        for (i = 0; i < 3; i++) {
+            quiet();
+            slave_read_ok = 1;
+            slave_ads_status = unavailable[i];
+            rx(0x242, 0, NULL);
+            Handle_CAN_FlyingProbe();
+            answered += fake_tx_count;
+        }
+        TEST_ASSERT(answered == 0, "no answer while the slave has no valid conversion: none, pending or error");
+        quiet();
+        slave_ads_status = 0xA1;
+        rx(0x242, 0, NULL);
+        Handle_CAN_FlyingProbe();
+        TEST_ASSERT(fake_tx_count == 1 && fake_tx[0].data[0] == 0x12, "a valid conversion is answered");
+        slave_ads_status = 0;
+        quiet();
+        expansion_board_type = 5;
+        ads_read_fails = 1;
+        rx(0x242, 0, NULL);
+        Handle_CAN_FlyingProbe();
+        TEST_ASSERT(fake_tx_count == 0, "board type 5: a converter that does not answer is not reported as 0");
+        ads_read_fails = 0;
+        expansion_board_type = 0;
+    }
     quiet();
     slave_read_ok = 1;
     fake_tx_mailboxes_free = 0;

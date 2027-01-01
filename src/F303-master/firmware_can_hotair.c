@@ -23,10 +23,22 @@
 // curing/3D-printer's-own-layer-fan (only one tool is ever active at a
 // time) - requires STM32F303CC_main.c's own TIM1 init condition to
 // include TOOL_HOTAIR_REWORK, which it does as of this same change.
+//
+// No heat without air: a set-point that comes with a blower below URTC_HOTAIR_MIN_BLOWER (0 to 255, 0 turns the rule off) is not taken, and the
+// refusal latches the fan error (URTC_HOTAIR_LOW_BLOWER_ERROR=0 refuses without latching it). There is no tachometer on this blower: the rule is
+// about what is commanded, not about whether the turbine turns.
 // =============================================================================
 #include "firmware_common.h"
 #include "firmware_can_hotair.h"
 #include "urtc_can_ids.h"
+#include "fw_all_safe.h"
+
+#ifndef URTC_HOTAIR_MIN_BLOWER
+#define URTC_HOTAIR_MIN_BLOWER 51u
+#endif
+#ifndef URTC_HOTAIR_LOW_BLOWER_ERROR
+#define URTC_HOTAIR_LOW_BLOWER_ERROR 1
+#endif
 
 void Handle_CAN_HotAirRework(void) {
     if (rxHeader.StdId == URTC_CAN_ID_HOTAIR_CMD && rxHeader.DLC >= 3 && !boot_sequence_active) {
@@ -35,7 +47,13 @@ void Handle_CAN_HotAirRework(void) {
 
         hotair_blower_duty = rxData[2];
         hotair_blower_last_kick_tick = HAL_GetTick();
+        if (URTC_HOTAIR_MIN_BLOWER > 0u && target_temperature > 0 && hotair_blower_duty < URTC_HOTAIR_MIN_BLOWER) {
+            target_temperature = 0;
+            HAL_GPIO_WritePin(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET);
+            if (URTC_HOTAIR_LOW_BLOWER_ERROR) RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_FAN_STALL);
+        }
         uint32_t blower_duty = ((uint32_t)hotair_blower_duty * 3199u) / 255u;
+        if (hotair_blower_duty == 0) blower_duty = Outputs_Tim1OffCompare(); // a hot nozzle keeps its air
         __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, blower_duty);
     }
 }

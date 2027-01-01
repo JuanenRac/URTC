@@ -167,10 +167,10 @@ ID4   ID3   ID2   ID1   ID0  |  ID (HEX)  |  ASSIGNED TOOL / MODULE FUNCTION
 [7] SECONDARY DYNAMIC ASSIGNMENTS (`CONN_DRILL` EXTERNAL CONTROL WIRING)
 -----------------------------------------------------------------------------
 * Pin PB9  -> [Drill mode] : DRILL_BRAKE (BL4260 brake line, High=Spin / Low=Brake - its own dedicated pin, not shared with the stepper tools' PB6/TMC_ENN. Connected to Pin 1 of `CONN_DRILL`.) [Laser Engraver mode] : safety interlock on the same pin, High=Armed / Low=Locked.
-* Pin PA3  -> [Drill / 3D Printer mode] : FGIN (Tachometer input from the BL4260 motor and the EFB0424VHD-CP0 layer fan, connected to Pin 3 of `CONN_DRILL`. Real pulse capture via the EXTI3 interrupt).
+* Pin PA3  -> [Drill / 3D Printer mode] : FGIN (Tachometer input from the BL4260 motor and the EFB0424VHD-CP0 layer fan, connected to Pin 2 of `CONN_DRILL`. Real pulse capture via the EXTI3 interrupt).
        * MUTANT ROUTINE NOTE: When Drill or 3D-Printer mode is active, the firmware switches the SYSCFG->EXTICR register to route the EXTI3 interrupt channel to Port A (PA3) instead of Port B (PB3).
-* Pin PA4 -> [Drill mode] : FRIN (Direct digital output to Pin 2 of `CONN_DRILL` to reverse the drill shaft's rotation direction).
-* Pin PA8 -> [Drill / 10W Laser / 3D Printer mode] : DRILL_LASER_PWM (Hardware PWM output towards Pin 1 of `CONN_DRILL`, TIM1_CH1/AF6 - the SAME channel for all three, reconfigured to ~20kHz for Drill/Laser or exactly 25kHz for the 3D printer's layer fan. TIM1 is fully independent of TIM3's stepper tick, so Drill/Laser aren't bound to that timer's 1kHz rate.)
+* Pin PA4 -> [Drill mode] : FRIN (Direct digital output to Pin 3 of `CONN_DRILL` to reverse the drill shaft's rotation direction).
+* Pin PA8 -> [Drill / 10W Laser / 3D Printer mode] : DRILL_LASER_PWM (Hardware PWM output towards Pin 4 of `CONN_DRILL`, TIM1_CH1/AF6 - the SAME channel for all three, reconfigured to ~20kHz for Drill/Laser or exactly 25kHz for the 3D printer's layer fan. TIM1 is fully independent of TIM3's stepper tick, so Drill/Laser aren't bound to that timer's 1kHz rate.)
 
 -----------------------------------------------------------------------------
 [8] HOTEND COOLING FAN WIRING (`CONN_FAN1`)

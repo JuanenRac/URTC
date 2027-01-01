@@ -29,7 +29,7 @@ For pin-by-pin detail, see `docs/PINOUT.TXT` and
 | Flash | 256 KB |
 | RAM | 40 KB main SRAM (`0x20000000`–`0x2000A000`) + 8 KB CCM RAM at the *unrelated* alias `0x10000000` (unused by this firmware — not contiguous with main SRAM, and nothing here needs the extra 8 KB enough to deal with the split) |
 | Clock | No external crystal populated. `RCC_OSCILLATORTYPE_HSI` (internal 8 MHz RC) → `/2` → PLL ×16 → **64 MHz** system clock. Confirmed by the empty BOM (no crystal) and the OSC_IN/OSC_OUT pins being reused as plain GPIO (PF0/PF1, the two lowest tool-ID bits) rather than left for a crystal. |
-| CAN | Bosch bxCAN peripheral, 500 kbit/s, standard 11-bit IDs only |
+| CAN | Bosch bxCAN peripheral, 1 Mbit/s (500 kbit/s as a build option), standard 11-bit IDs only |
 | *This project's* bootloader entry | CAN command only (`0x7F0`, application resets itself into this project's own bootloader) or fresh chip (no valid application) — see section 4a below for what the physical **BOOT** button actually gates instead |
 
 ### Flash layout (fixed, shared knowledge between bootloader, application, and both PC tools)
@@ -180,13 +180,14 @@ sequence, never writing directly to the main slot:
 2. Master sends `0x7F1` (start update, declares size + HardwareID).
    HardwareID mismatch or an oversized declaration is rejected before a
    single byte is written.
-3. Firmware data (`0x7F2`) and the HMAC-SHA256 signature (`0x7F7`, 4
-   chunks) stream in, page by page, into the **backup slot only** — the
+3. Firmware data (`0x7F2`) and the Ed25519 signature record of the image
+   (`0x7F7`, in chunks) stream in, page by page, into the **backup slot only** — the
    main slot is never touched during this phase, so a lost connection or
    power failure here leaves the board exactly as capable of running its
    existing application as before the update started.
 4. `0x7F4` (end update) triggers verification against the backup slot:
-   size/completeness, CRC32, then HMAC-SHA256. **Any single failure
+   size/completeness, CRC32, then the Ed25519 signature and its rollback
+   counter. **Any single failure
    aborts here** with a specific reason (`0x05` + a reason byte — see
    `docs/CANBUS.TXT`'s `0x7F5` documentation) and the main slot remains
    untouched.
@@ -258,7 +259,7 @@ identification.
 
 ## 5. CAN protocol — summary (see `docs/CANBUS.TXT` for the full byte-level reference)
 
-- **500 kbit/s, standard 11-bit IDs.** No extended (29-bit) IDs are used
+- **1 Mbit/s, standard 11-bit IDs** (500 kbit/s as a build option for early boards). No extended (29-bit) IDs are used
   anywhere in this protocol.
 - **ID ranges:** `0x095` (max-priority scan-probe event) · `0x100`/`0x110`/`0x111`/
   `0x190`/`0x191`/`0x192` (global commands, valid regardless of active tool) ·
@@ -322,7 +323,7 @@ and a host-assigned device serial number (purely a label for telling
 multiple boards apart on one CAN bus - see section 9's `EEPROM.TXT`
 reference for the full byte layout of all of these). A CRC-8 checksum
 (polynomial 0x07, the CRC-8/SMBUS variant - not the OTA update's
-HMAC-SHA256, proportionate to what this actually needs to catch: an
+Ed25519 signature, proportionate to what this actually needs to catch: an
 uninitialized chip or an interrupted write, not a security boundary)
 guards against trusting a corrupted or never-written record.
 

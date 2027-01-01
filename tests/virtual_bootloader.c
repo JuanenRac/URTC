@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 // The bootloader's own file, with only its main() renamed (it owns the handles of the peripherals too).
@@ -78,6 +79,15 @@ static void print_tx(void)
     fflush(stdout);
 }
 
+// The receive FIFO of the chip holds this many frames; one that arrives when it is full is lost.
+#define CHIP_RX_FIFO_FRAMES 3u
+// How long the bootloader does not look at its FIFO while it writes a page and while it draws the progress bar (the chip takes this order of time; the values
+// are long enough for a host on the other side of a pipe to get its frames here meanwhile).
+#define PAGE_WRITE_BUSY_MS 25
+#define DRAW_BUSY_MS 60
+
+static void take_line(char *line);
+
 // Reads one line without waiting longer than a millisecond; returns 1 with the line in `line`, 0 when none arrived, -1 at the end of the input.
 static int read_line(char *line, size_t size)
 {
@@ -114,6 +124,45 @@ static void next_line_hook(void)
         int r = read_line(line, sizeof line);
         if (r < 0) exit(0);
         if (r == 0) { fake_tick += 1; return; }            // a millisecond went by with nothing on the bus
+        take_line(line);
+        if (fake_rx_queue_count) return;
+    }
+}
+
+// The frames that arrive while the bootloader is busy wait in the FIFO, up to what it holds; the rest are lost, as on the chip.
+static void busy_for(long milliseconds)
+{
+    char line[256];
+    struct timespec start, now;
+    print_tx();                                            // what was queued to be sent leaves while the processor is busy
+    clock_gettime(CLOCK_MONOTONIC, &start);
+    for (;;) {
+        clock_gettime(CLOCK_MONOTONIC, &now);
+        if ((now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000 >= milliseconds) return;
+        int r = read_line(line, sizeof line);
+        if (r < 0) return;                                 // the end of the input is acted on by the next wait
+        if (r > 0) take_line(line);
+        else fake_tick += 1;
+    }
+}
+
+uint8_t __real_Flash_WriteVerified(uint32_t address, const uint8_t *data, uint32_t len);
+uint8_t __wrap_Flash_WriteVerified(uint32_t address, const uint8_t *data, uint32_t len)
+{
+    uint8_t ok = __real_Flash_WriteVerified(address, data, len);
+    busy_for(PAGE_WRITE_BUSY_MS);
+    return ok;
+}
+
+void __real_OLED_DrawProgressBar_Boot(uint8_t percent);
+void __wrap_OLED_DrawProgressBar_Boot(uint8_t percent)
+{
+    __real_OLED_DrawProgressBar_Boot(percent);
+    busy_for(DRAW_BUSY_MS);
+}
+
+static void take_line(char *line)
+{
         size_t n = strcspn(line, "\r\n");
         line[n] = 0;
         // an SLCAN client ends its lines with a carriage return: the line may hold several of them
@@ -122,7 +171,7 @@ static void next_line_hook(void)
             uint32_t id, dlc;
             uint8_t data[8];
             if (parse_frame(part, &id, &dlc, data)) {
-                if (fake_rx_queue_count >= 8) continue;      // the FIFO of the chip holds three frames; a client that floods it loses them
+                if (fake_rx_queue_count >= CHIP_RX_FIFO_FRAMES) continue;
                 FakeRxFrame *f = &fake_rx_queue[fake_rx_queue_count++];
                 memset(f, 0, sizeof *f);
                 f->hdr.StdId = id;
@@ -142,8 +191,6 @@ static void next_line_hook(void)
             }
             fflush(stdout);
         }
-        if (fake_rx_queue_count) return;
-    }
 }
 
 int main(void)

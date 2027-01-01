@@ -9,6 +9,7 @@ resets the head. The files that hold the code of those interrupts are scanned fo
 from __future__ import annotations
 
 import re
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,33 +34,38 @@ def waits_in(path: Path) -> int:
     return len(WAIT.findall(code_without_comments(path.read_text(encoding="utf-8", errors="replace"))))
 
 
-def test_the_files_that_hold_the_code_of_the_interrupts_are_found():
-    names = {path.name for path in ISR_FILES}
-    assert {"firmware_can_dispatch.c", "firmware_interrupts_timer.c", "firmware_interrupts_can.c", "firmware_can_slavebridge.c"} <= names
-    assert len(ISR_FILES) >= 20
+class IsrWaitsTests(unittest.TestCase):
+    def test_the_files_that_hold_the_code_of_the_interrupts_are_found(self):
+        names = {path.name for path in ISR_FILES}
+        assert {"firmware_can_dispatch.c", "firmware_interrupts_timer.c", "firmware_interrupts_can.c", "firmware_can_slavebridge.c"} <= names
+        assert len(ISR_FILES) >= 20
 
 
-def test_no_code_that_runs_in_an_interrupt_waits_except_what_is_known():
-    found = {path.name: waits_in(path) for path in ISR_FILES if waits_in(path)}
-    assert found == KNOWN, f"waits inside interrupt code: {found} (known: {KNOWN})"
+    def test_no_code_that_runs_in_an_interrupt_waits_except_what_is_known(self):
+        found = {path.name: waits_in(path) for path in ISR_FILES if waits_in(path)}
+        assert found == KNOWN, f"waits inside interrupt code: {found} (known: {KNOWN})"
 
 
-def test_the_pattern_finds_the_waits_it_is_meant_to_find_and_skips_comments():
-    assert WAIT.search("    HAL_Delay(10);")
-    assert WAIT.search("while ((HAL_GetTick() - start) < 5) {}")
-    assert WAIT.search("while (HAL_GetTick() - start < 5) {}")
-    assert not WAIT.search("uint32_t now = HAL_GetTick();")
-    assert not WAIT.search("if (HAL_GetTick() - last >= 1000) {")
-    assert waits_in.__doc__ is None
-    assert code_without_comments("a(); // HAL_Delay(1);\n/* HAL_Delay(2); */ b();").replace(" ", "").replace("\n", "") == "a();b();"
+    def test_the_pattern_finds_the_waits_it_is_meant_to_find_and_skips_comments(self):
+        assert WAIT.search("    HAL_Delay(10);")
+        assert WAIT.search("while ((HAL_GetTick() - start) < 5) {}")
+        assert WAIT.search("while (HAL_GetTick() - start < 5) {}")
+        assert not WAIT.search("uint32_t now = HAL_GetTick();")
+        assert not WAIT.search("if (HAL_GetTick() - last >= 1000) {")
+        assert waits_in.__doc__ is None
+        assert code_without_comments("a(); // HAL_Delay(1);\n/* HAL_Delay(2); */ b();").replace(" ", "").replace("\n", "") == "a();b();"
 
 
-def test_the_slave_bridge_interrupt_part_does_not_verify_or_wait():
-    text = code_without_comments((MASTER / "firmware_can_slavebridge.c").read_text(encoding="utf-8", errors="replace"))
-    start = text.index("void Handle_CAN_SlaveBridge(")
-    end = text.index("void SlaveBridge_Service(")
-    assert start < end
-    in_interrupt = text[start:end]
-    for forbidden in ("SlaveAttest_Verify(", "ConfirmToSlave(", "HAL_Delay("):
-        assert forbidden not in in_interrupt, f"{forbidden} runs inside the receive interrupt"
-    assert "ConfirmToSlave(" in text[end:] and "SlaveAttest_Verify(" in text[end:]
+    def test_the_slave_bridge_interrupt_part_does_not_verify_or_wait(self):
+        text = code_without_comments((MASTER / "firmware_can_slavebridge.c").read_text(encoding="utf-8", errors="replace"))
+        start = text.index("void Handle_CAN_SlaveBridge(")
+        end = text.index("void SlaveBridge_Service(")
+        assert start < end
+        in_interrupt = text[start:end]
+        for forbidden in ("SlaveAttest_Verify(", "ConfirmToSlave(", "HAL_Delay("):
+            assert forbidden not in in_interrupt, f"{forbidden} runs inside the receive interrupt"
+        assert "ConfirmToSlave(" in text[end:] and "SlaveAttest_Verify(" in text[end:]
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -222,7 +222,7 @@ Offset | Size | Field                    | Type     | Notes
        |      |                          |          | not a security
        |      |                          |          | boundary the way the
        |      |                          |          | CAN bootloader's own
-       |      |                          |          | HMAC-SHA256 is.
+       |      |                          |          | Ed25519 signature is.
        |      |                          |          | Upgraded from a plain
        |      |                          |          | additive sum, which
        |      |                          |          | couldn't catch two

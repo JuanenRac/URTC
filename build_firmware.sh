@@ -45,7 +45,7 @@ if [ -t 0 ]; then
 fi
 
 # Pinned to STM32CubeF3 v1.11.6's own known-good submodule combination -
-# see docs/COMPILE_STM32F303.TXT for why these are pinned rather than
+# these are pinned rather than
 # tracking each repo's own latest master (reproducibility between runs
 # of this script, not necessarily a byte-exact match to whatever HAL
 # version firmware/*.bin was originally built against - see that same
@@ -54,8 +54,9 @@ fi
 HAL_REPO="https://github.com/STMicroelectronics/stm32f3xx_hal_driver.git"
 HAL_COMMIT="953955afe65f89e60e556bbcdba752597f5da65d"
 CMSIS_DEVICE_REPO="https://github.com/STMicroelectronics/cmsis_device_f3.git"
-CMSIS_DEVICE_TAG="v2.3.8"
+CMSIS_DEVICE_COMMIT="5558e64e3675a1e1fcb1c71f468c7c407c1b1134"
 CMSIS_CORE_REPO="https://github.com/STMicroelectronics/cmsis_core.git"
+CMSIS_CORE_COMMIT="1f0cb46299afcb71934d25ce1763915d407c2a5b"
 # BUILD_PLAN_END pins
 
 PASS=0; WARN=0; FAIL=0
@@ -109,7 +110,7 @@ if ! command -v arm-none-eabi-gcc >/dev/null 2>&1; then
             libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib \
             libstdc++-arm-none-eabi-dev git
     else
-        fail "no apt available and arm-none-eabi-gcc is missing - install the ARM GNU Toolchain manually (see docs/COMPILE_STM32F303.TXT section 2), then re-run this script"
+        fail "no apt available and arm-none-eabi-gcc is missing - install the ARM GNU Toolchain manually (see docs/COMPILE_STM32F303.TXT section 3), then re-run this script"
         echo ""; echo "$PASS passed, $WARN warnings, $FAIL failed"; exit 1
     fi
 fi
@@ -212,34 +213,29 @@ step "2. ST HAL/CMSIS sources (cached locally under build/vendor/ after first ru
 # -----------------------------------------------------------------------
 mkdir -p "$BUILD/vendor" "$BUILD/common/HAL_Include" "$BUILD/common/CMSIS_Include" "$BUILD/hal_src" "$BUILD/hal_obj"
 
-if [ ! -d "$BUILD/vendor/hal" ]; then
-    echo "Fetching STM32F3xx HAL driver (pinned commit)..."
-    mkdir -p "$BUILD/vendor/hal"
-    (cd "$BUILD/vendor/hal" && git -c safe.directory='*' init -q && git -c safe.directory='*' remote add origin "$HAL_REPO" \
-        && git -c safe.directory='*' fetch --depth 1 origin "$HAL_COMMIT" -q && git -c safe.directory='*' checkout -q FETCH_HEAD)
-    pass "HAL driver fetched"
-else
-    pass "HAL driver already cached at build/vendor/hal"
-fi
+# A source is used only if it is exactly the pinned commit. It is downloaded to a temporary folder that takes the final name only when the
+# download is complete, so a cut download or an older cached copy is fetched again.
+fetch_pinned() { # DIR REPO COMMIT [sparse checkout pattern]
+    if [ -d "$1/.git" ] && [ "$(git -c safe.directory='*' -C "$1" rev-parse HEAD)" = "$3" ]; then
+        return 0
+    fi
+    rm -rf "$1" "$1.tmp"
+    mkdir -p "$1.tmp" \
+        && git -c safe.directory='*' -C "$1.tmp" init -q \
+        && git -c safe.directory='*' -C "$1.tmp" remote add origin "$2" \
+        && { [ -z "$4" ] || { git -c safe.directory='*' -C "$1.tmp" sparse-checkout init --no-cone \
+                             && echo "$4" > "$1.tmp/.git/info/sparse-checkout"; }; } \
+        && git -c safe.directory='*' -C "$1.tmp" fetch -q --depth 1 ${4:+--filter=blob:none} origin "$3" \
+        && git -c safe.directory='*' -C "$1.tmp" checkout -q FETCH_HEAD \
+        && mv "$1.tmp" "$1"
+}
 
-if [ ! -d "$BUILD/vendor/cmsis_device_f3" ]; then
-    echo "Fetching CMSIS device headers for F3 (pinned tag $CMSIS_DEVICE_TAG)..."
-    git -c safe.directory='*' clone --depth 1 --branch "$CMSIS_DEVICE_TAG" -q "$CMSIS_DEVICE_REPO" "$BUILD/vendor/cmsis_device_f3"
-    pass "CMSIS device (F3) fetched"
-else
-    pass "CMSIS device (F3) already cached at build/vendor/cmsis_device_f3"
-fi
-
-if [ ! -d "$BUILD/vendor/cmsis_core" ]; then
-    echo "Fetching generic ARM CMSIS Core headers (Include/ only, sparse)..."
-    git -c safe.directory='*' clone --depth 1 --filter=blob:none --no-checkout -q "$CMSIS_CORE_REPO" "$BUILD/vendor/cmsis_core"
-    (cd "$BUILD/vendor/cmsis_core" && git -c safe.directory='*' sparse-checkout init --no-cone \
-        && echo "/CMSIS/Core/Include/**" > .git/info/sparse-checkout \
-        && git -c safe.directory='*' checkout -q)
-    pass "CMSIS core fetched (Include/ only)"
-else
-    pass "CMSIS core already cached at build/vendor/cmsis_core"
-fi
+fetch_pinned "$BUILD/vendor/hal" "$HAL_REPO" "$HAL_COMMIT" || { fail "the download of the HAL driver failed"; exit 1; }
+pass "HAL driver at its pinned commit (build/vendor/hal)"
+fetch_pinned "$BUILD/vendor/cmsis_device_f3" "$CMSIS_DEVICE_REPO" "$CMSIS_DEVICE_COMMIT" || { fail "the download of the CMSIS device headers failed"; exit 1; }
+pass "CMSIS device (F3) at its pinned commit (build/vendor/cmsis_device_f3)"
+fetch_pinned "$BUILD/vendor/cmsis_core" "$CMSIS_CORE_REPO" "$CMSIS_CORE_COMMIT" "/CMSIS/Core/Include/**" || { fail "the download of the CMSIS core failed"; exit 1; }
+pass "CMSIS core (Include/ only) at its pinned commit (build/vendor/cmsis_core)"
 
 # Assemble the flat include/source tree every build below compiles against.
 cp "$BUILD/vendor/hal/Inc/"*.h "$BUILD/common/HAL_Include/" 2>/dev/null || true
@@ -294,7 +290,7 @@ fi
 
 # Startup + system files, once per chip (identical source, kept as separate
 # object sets so a main-board object can never accidentally end up linked
-# into a slave build or vice versa - see docs/COMPILE_STM32F303.TXT section 4).
+# into a slave build or vice versa).
 for chip in app_master app_slave; do
     mkdir -p "$BUILD/$chip"
     cp "$BUILD/vendor/cmsis_device_f3/Source/Templates/gcc/startup_stm32f303xc.s" "$BUILD/$chip/"
@@ -306,8 +302,8 @@ pass "startup + system files compiled for both chips"
 
 # -----------------------------------------------------------------------
 # Helper: compile every .c in a project source folder (flat output dir,
-# no filename prefixes - see docs/COMPILE_STM32F303.TXT section 7 on why
-# this matters for link-order reproducibility between runs).
+# no filename prefixes: the linker places code in the order of the object
+# names, so other names would move every function and change the image).
 # -----------------------------------------------------------------------
 compile_dir() {
     local srcdir="$1" outdir="$2" extra_inc="$3"
@@ -431,7 +427,7 @@ compile_dir "$SRC" "$OUT" "-I$SRC/melexis_mlx90640 -I$SRC/melexis_mlx90641 -I$SR
 compile_dir "$SRC/melexis_mlx90640" "$OUT" "-I$SRC -I$SRC/melexis_mlx90640"
 compile_dir "$SRC/melexis_mlx90641" "$OUT" "-I$SRC -I$SRC/melexis_mlx90641"
 compile_dir "$SRC/melexis_mlx90642" "$OUT" "-I$SRC -I$SRC/melexis_mlx90642"
-# The one C++ file in the whole project - see docs/COMPILE_STM32F303.TXT section 6
+# The one C++ file in the whole project (a vendor driver), so this application links with g++.
 arm-none-eabi-g++ $CXXFLAGS -I"$SRC/melexis_mlx90641" \
     -c "$SRC/melexis_mlx90641/MLX90641_API.cpp" -o "$OUT/MLX90641_API.o"
 APP_NAME="URTC_MAIN_FIRMWARE_v${APP_VER}"
@@ -546,8 +542,7 @@ echo "runs of THIS script produce consistent results. That pinned version"
 echo "is not guaranteed to be byte-for-byte identical to whatever HAL"
 echo "version firmware/*.bin was originally built against, if those files"
 echo "already existed before this run - a same-size, different-bytes result"
-echo "is expected and not a sign anything is wrong (see"
-echo "docs/COMPILE_STM32F303.TXT for the full reasoning). A DIFFERENT file"
+echo "is expected and not a sign anything is wrong. A DIFFERENT file"
 echo "size, or a build failure, is the real thing worth investigating."
 echo ""
 echo "Versioning: this build did not change any version. Raise the version of"

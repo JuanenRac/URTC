@@ -42,6 +42,7 @@ static void SystemClock_Config(void) {
 
 static void MX_GPIO_Init(void) {
     __HAL_RCC_GPIOB_CLK_ENABLE();
+    __HAL_RCC_GPIOA_CLK_ENABLE();   // before any pin of port A is configured: with URTC_SLAVE_I2C2_PRESET=1 the sensor bus is there
     GPIO_InitTypeDef GPIO_InitStruct = {0};
     // I2C1 (link, slave) on PB6/PB7 - same pins the bootloader already
     // used for this same bus.
@@ -145,6 +146,7 @@ int main(void) {
         // (up to about half a second) costs the loop nothing and PWM_Tick and the link-comms-loss failsafe just below still run on every pass. What is
         // left in one step is the library call that reads the frame or calibrates it; its duration on the real chip is still to be measured.
         MLX_ServiceCapture();
+        ADS1115_Service();   // the converter is talked to here, never from the link interrupt
         PWM_Tick();
 
         // Link-comms-loss failsafe: PWM_Tick above only ever auto-stops a

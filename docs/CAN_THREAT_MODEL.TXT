@@ -5,7 +5,8 @@
 
 1. WHAT THE BUS TRUSTS
 -------------------------------------------------------------------------------
-The URTC CAN bus (500 kbit/s, docs/CANBUS.TXT) has NO sender authentication
+The URTC CAN bus (1 Mbit/s; 500 kbit/s as a build option for early boards,
+docs/CANBUS.TXT) has NO sender authentication
 and NO encryption, like almost every machine-internal CAN bus. Any node that
 can put a frame on the wires - a robot controller, a laptop with a USB-CAN
 adapter, or another node that has gone wrong - is obeyed as "the master".
@@ -24,9 +25,11 @@ The firmware protects against ACCIDENTS, not against a hostile node:
     corrupted or misrouted frame cannot trigger them by chance;
   * the thermal runaway guard (thermal_guard.c) and the sensor range checks
     act on what the board MEASURES, whatever the bus says;
-  * firmware updates must carry a valid HMAC-SHA256 signature
-    (docs/FIRMWARE_SIGNING.TXT) - the one place where a hostile node is
-    actually stopped, as long as the signing key stays private.
+  * firmware updates of the main board must carry a valid Ed25519 signature
+    of the image and its rollback counter, checked against public keys only:
+    the board holds no secret (docs/FIRMWARE_SIGNING.TXT, docs/KEYS.md) - the
+    one place where a hostile node is actually stopped, as long as the private
+    image-signing key stays private.
 
 2. WHAT A NODE ON THE BUS CAN DO
 -------------------------------------------------------------------------------
@@ -49,10 +52,10 @@ The firmware protects against ACCIDENTS, not against a hostile node:
                    0x7F0 can still use them.
   0x192 + magic    erase the recovered persisted state
   0x7F4 / 0x214    declare the version of the image being installed: the
-                   version travels in this frame and the signature covers
-                   the image only, so a validly signed OLD image can be
-                   installed by declaring a newer version (the anti-rollback
-                   check compares the declared version)
+                   version travels in this frame and is not signed, but the
+                   rollback counter is, and the bootloader refuses an image
+                   whose counter is below its floor whatever version the
+                   frame declares
   0x1A0 / 0x1A6    change the expansion board type or the sensor variant
                    (both are persisted)
   0x1A2            change the free tool configuration of an 11111-jumper board
@@ -76,9 +79,9 @@ that holds them and malfunctions.
   R3. NO BRIDGING TO UNTRUSTED NETWORKS. Do not bridge this bus to Wi-Fi,
       Ethernet or the internet without a gateway that only forwards a
       whitelisted set of IDs and rate-limits them.
-  R4. PRIVATE SIGNING KEY for release boards (docs/FIRMWARE_SIGNING.TXT):
-      a board built with the public development key accepts firmware
-      signed by anyone.
+  R4. RELEASE TRUST TABLE for release boards (docs/FIRMWARE_SIGNING.TXT):
+      a bootloader built with the development table trusts a key whose private
+      half is public, so it accepts firmware signed by anyone.
   R5. E-STOP CUTS POWER, NOT DATA. The emergency stop must remove actuator
       power; a "stop" frame on the bus is not an emergency stop.
 

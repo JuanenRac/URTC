@@ -464,7 +464,7 @@ HAL_StatusTypeDef HAL_ADCEx_Calibration_Start(ADC_HandleTypeDef *h, uint32_t sin
 extern int fake_bkup_access_calls;
 void HAL_PWR_EnableBkUpAccess(void);
 // The first backup register of the RTC block: it survives NVIC_SystemReset(), so the fake keeps it across the reset the tests play.
-typedef struct { uint32_t BKP0R; } RTC_TypeDef;
+typedef struct { uint32_t BKP0R; uint32_t BKP1R; } RTC_TypeDef;   // the second one holds the count of unconfirmed boots
 extern RTC_TypeDef fake_rtc;
 #define RTC (&fake_rtc)
 
@@ -477,6 +477,7 @@ extern RTC_TypeDef fake_rtc;
 #define I2C_LAST_FRAME 0x20u
 extern HAL_StatusTypeDef (*fake_i2c_tx_hook)(uint16_t addr, uint8_t *data, uint16_t len);
 extern HAL_StatusTypeDef (*fake_i2c_rx_hook)(uint16_t addr, uint8_t *data, uint16_t len);
+extern HAL_StatusTypeDef (*fake_i2c_mem_read_hook)(uint16_t addr, uint16_t mem, uint8_t *data, uint16_t len);   // one block read from a 16-bit address
 extern int fake_i2c_listen_count, fake_i2c_slave_rx_count, fake_i2c_slave_tx_count;
 extern uint8_t *fake_i2c_slave_rx_buffer;
 extern uint16_t fake_i2c_slave_rx_len, fake_i2c_slave_tx_len;

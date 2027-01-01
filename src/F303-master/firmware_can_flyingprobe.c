@@ -41,6 +41,19 @@
 #define REG_APP_ADS_CONFIGURE 0x20
 #define REG_APP_ADS_TRIGGER   0x21
 #define REG_APP_ADS_READ      0x22
+#define REG_APP_ADS_STATUS    0x23 // slave: 0xA0 none, 0xA1 valid, 0xA2 pending, 0xA3 error (an older slave answers 0)
+
+// 1 (default): 0x242 is not answered when there is no valid result, so that a failure is never read as 0 V.
+// 0: a converter that does not answer, or a conversion that is not ready, is answered as before.
+#ifndef URTC_ADS_SILENT_ON_FAILURE
+#define URTC_ADS_SILENT_ON_FAILURE 1
+#endif
+
+static uint8_t SlaveResultUnavailable(void) {
+    uint8_t status = 0;
+    if (!ExpansionI2C_AppReadRegister(REG_APP_ADS_STATUS, &status, 1)) return 1;
+    return (uint8_t)(status == 0xA0 || status == 0xA2 || status == 0xA3);
+}
 
 void Handle_CAN_FlyingProbe(void) {
     if (rxHeader.StdId == URTC_CAN_ID_ADS1115_CONFIG && rxHeader.DLC == 2 && !boot_sequence_active) {
@@ -67,11 +80,12 @@ void Handle_CAN_FlyingProbe(void) {
         uint8_t result[2];
         uint8_t got_result = 0;
         if (expansion_board_type == 5) {
-            int16_t raw = ADS1115_Direct_ReadResult();
+            int16_t raw = 0;
+            uint8_t read_ok = ADS1115_Direct_Read(&raw);
             result[0] = (uint8_t)(((uint16_t)raw) >> 8);
             result[1] = (uint8_t)(((uint16_t)raw) & 0xFF);
-            got_result = 1;
-        } else {
+            got_result = (uint8_t)(read_ok || !URTC_ADS_SILENT_ON_FAILURE);
+        } else if (!URTC_ADS_SILENT_ON_FAILURE || !SlaveResultUnavailable()) {
             got_result = ExpansionI2C_AppReadRegister(REG_APP_ADS_READ, result, 2);
         }
         if (got_result && HAL_CAN_GetTxMailboxesFreeLevel(&hcan) > 0) {

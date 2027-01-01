@@ -5,6 +5,7 @@
 // =============================================================================
 #include "firmware_common.h"
 #include "firmware_telemetry_watchdog.h"
+#include "fw_all_safe.h"
 
 // The telemetry runs about every 150 ms, but the block that calls it also renders the screen and talks I2C, so the real time between two calls is longer and
 // varies. Dividing by the real time since the previous call (and not by 150) keeps the figure true. A time outside 50 to 1000 ms (the first call, or a
@@ -172,8 +173,11 @@ void Watchdog_Safety_HotAirBlower(void) {
 
     if (hotair_blower_duty > 0 && (tick_age_ms(HAL_GetTick(), hotair_blower_last_kick_tick) > 1000)) {
         hotair_blower_duty = 0;
-        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
         RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_COMMS_WATCHDOG);
+    }
+    // With no blower asked for, the output is what "off" means for this nozzle: air while it is hot, nothing once it has cooled (fw_all_safe.h).
+    if (hotair_blower_duty == 0) {
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, Outputs_Tim1OffCompare());
     }
 }
 

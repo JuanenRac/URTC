@@ -22,16 +22,11 @@ PIN | SIGNAL    | FUNCTION
 3   | CAN_H     | CAN Bus High (to TJA1057)
 4   | CAN_L     | CAN Bus Low (to TJA1057)
     |
-    | NOTE: whether this board carries a fixed 120-ohm termination
-    |       resistor across CAN_H/CAN_L, or leaves it unpopulated/optional
-    |       via a solder-bridge, isn't specified anywhere in this project's
-    |       documentation yet. Doesn't matter if this board is always the
-    |       last node on the bus - matters a lot if it's ever used as a
-    |       middle node in a daisy chain, where a second fixed 120-ohm
-    |       resistor would drag the bus impedance well below the 120-ohm
-    |       (two terminators in parallel) the standard expects. Worth
-    |       settling and documenting explicitly once the actual PCB
-    |       decision is made.
+    | NOTE: every board has a fixed 120-ohm termination resistor (R5) across
+    |       CAN_H/CAN_L. A CAN bus takes exactly two terminators, one at each
+    |       end: with several heads on the same cable, remove R5 from every
+    |       board except the ones at the two ends. With the bus unpowered,
+    |       about 60 ohm is measured between CAN_H and CAN_L when it is right.
 
 -----------------------------------------------------------------------------------------
 2. CONN_T12 (Soldering Iron / Raw Power Heater)
@@ -41,8 +36,13 @@ PIN | SIGNAL    | T12 SOLDERING MODE                | 3D MODE (HOTEND HEATER)
 -----------------------------------------------------------------------------------------
 1   | +24V      | Cartridge positive supply         | Hotend positive supply
 2   | T12-      | Q1 MOSFET control (PA1/PWM)       | Q1 MOSFET control (PA1/PWM)
-3   | NC        | No connection on board            | No connection on board
+3   | GND       | Ground (do NOT wire as unused)    | Ground (do NOT wire as unused)
     |           | NOTE: the hotend's NTC thermistor does NOT connect here - see CONN_SEN.
+    |           | NOTE: pin 3 is the board's ground. Anything joined to it and to pin 1
+    |           |       shorts the 24V supply.
+    |           | ELECTROMAGNET MODE: pins 1 and 2 drive the coil. The board has no
+    |           |       flyback diode on this output: fit one across the coil (cathode
+    |           |       to pin 1, anode to pin 2), unless the magnet has its own.
 
 -----------------------------------------------------------------------------------------
 3. CONN_OLED (Local Display Interface, Hardware I2C2)

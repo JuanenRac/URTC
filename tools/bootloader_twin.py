@@ -44,7 +44,8 @@ SOURCES = (
     f"{BOOT}/bootloader_flash.c", f"{BOOT}/bootloader_crypto.c", f"{BOOT}/bootloader_trust.c", f"{BOOT}/bootloader_ed25519.c",
 )
 INCLUDES = ["tests", "tests/host_hal", BOOT, "src/common"]
-FLAGS = [*_fvb.FLAGS, "-Wno-cpp", "-Wno-int-to-pointer-cast", "-Wl,--wrap=JumpToApplication"]
+# the two other wraps give the twin the time the chip is busy: writing a page and drawing the progress bar (tests/virtual_bootloader.c)
+FLAGS = [*_fvb.FLAGS, "-Wno-cpp", "-Wno-int-to-pointer-cast", "-Wl,--wrap=JumpToApplication", "-Wl,--wrap=Flash_WriteVerified", "-Wl,--wrap=OLED_DrawProgressBar_Boot"]
 DEFINES: list[str] = ["-DURTC_TRUST_DEV"]   # the bench table: its key's seed is public, so the signed cases of tests/boot_sig_cases.json install
 
 # the identifiers of the update exchange (docs/CANBUS.TXT, src/F303-master/boot/bootloader_common.h)
@@ -216,16 +217,17 @@ class Twin:
         for i in range(chunks):
             self.send(SIG_CHUNK, bytes([i]) + padded[i * 7:(i + 1) * 7])
 
-    def send_data(self, image: bytes) -> list[int]:
-        """The image in frames of eight bytes; returns the page indices the bootloader acknowledged (a whole page each; the partial last one is flushed by END)."""
+    def send_data(self, image: bytes, wait_for_ack: bool = True) -> list[int]:
+        """The image in frames of eight bytes, waiting after each whole page for its acknowledgement, as a flashing tool does (the receive FIFO of the chip
+        holds three frames). Returns the page indices acknowledged (the partial last page is flushed by END). ``wait_for_ack=False`` sends it all at once."""
+        acks: list[int] = []
         for offset in range(0, len(image), 8):
             self.send(DATA, image[offset:offset + 8])
-        acks = []
-        for _ in range(len(image) // 2048):
-            frame = self.take(PAGE_ACK, 5.0)
-            if frame is None:
-                break
-            acks.append(int.from_bytes(frame[1][:4], "big"))
+            if wait_for_ack and (offset + 8) % 2048 == 0 and offset + 8 <= len(image):
+                frame = self.take(PAGE_ACK, 5.0)
+                if frame is None:
+                    break
+                acks.append(int.from_bytes(frame[1][:4], "big"))
         return acks
 
     def end_update(self, crc: int, major: int, minor: int, patch: int | None = None) -> list[Frame]:
@@ -340,6 +342,16 @@ def run_checks(prefix: list[str]) -> list[str]:
         statuses = twin.end_update(crc32(image), 0, 6, 0)
         if [f[1][0] for f in statuses if f[1]][-1:] != [STATUS_VERIFY_OK]:
             problems.append(f"a higher counter did not install: {statuses}")
+
+    with Twin(prefix) as twin:
+        twin.take(STATUS, 4.0)
+        twin.start_update(len(image))
+        twin.send_signature(record)
+        twin.send_data(image, wait_for_ack=False)
+        twin.take(PAGE_ACK, 5.0)   # the one page that did arrive whole is acknowledged; until then the end frame would be lost too
+        reason = verify_failure(twin.end_update(crc32(image), 0, 5, 1))
+        if reason != FAIL_INCOMPLETE:
+            problems.append(f"an image sent without waiting for the page acknowledgements gave reason {reason}, expected {FAIL_INCOMPLETE} (frames are lost)")
 
     with Twin(prefix) as twin:
         twin.take(STATUS, 4.0)

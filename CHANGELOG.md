@@ -4,6 +4,30 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+None of the changes below has been run on a board; they are checked by the host tests.
+
+### Changed
+
+- **A continuous paste valve output has a limit:** 0x231 with a duty above 0 and duration 0 is refused, and the expansion slave ends a continuous PWM channel 1000 ms after its last pulse command; a host that needs it longer repeats the command. Both limits are build switches.
+- **0x242 is silent when there is no valid result:** a converter that does not answer, a conversion that is not ready or one that failed is no longer reported as 0. The expansion slave says which in its new register 0x23.
+- **The build takes every ST source at a pinned commit:** the CMSIS core is pinned like the other two, a cached copy is used only at that commit, and a cut download is fetched again.
+
+### Added
+
+- **Boot confirmation (off by default):** with `URTC_BOOT_CONFIRM_LIMIT` above 0 the main bootloader stays in the bootloader after that many starts of an application that never confirmed itself.
+- **Tests:** a restarted master under the stop following, the pinned sources and a check that every Python test file runs at least one case.
+
+### Fixed
+
+- **A safe stop takes the current away from the motors:** the entry to the bootloader and the multi-node safe state now disable both stepper drivers, reset the T12 output and brake the drill.
+- **The hot-air head does not heat without air:** a set-point with the blower below its floor is refused, and a hot nozzle keeps being cooled after a stop or an error.
+- **The paste valve stops with an error:** a latched error, a safe stop and the entry to the bootloader stop the channels of the expansion slave, which also keep their duty when the frequency changes and leave the pins of the sensor bus alone.
+- **The tool that was chosen without jumpers survives an update:** when the saved state cannot be used, the stored free choice of tool is used.
+- **Every page of a CAN update is acknowledged when the board is ready for the next one:** the progress bar is drawn before the acknowledgement; the host twin now loses frames sent while the chip is busy.
+- **The expansion slave no longer waits on its sensor bus inside the link interrupt:** the ADS1115 and the thermal cameras are served from the main loop, and a camera frame is read in blocks (not tried with a real camera).
+- **Tests that never ran now run:** seventeen Python tests written as plain functions are test cases, and the CI installs `cryptography`, so the signing tests are no longer skipped.
+- **Documentation:** the inductor, capacitor and resistor list of the bill of materials, the fixed CAN terminator, the ground pin of the T12 connector, the flyback diode the electromagnet needs, the drill connector pins, the laser interlock, the compile guide, the signing and bus speed described by the security documents, and what has been tried on a board.
+
 ## [0.5.9] - Laser interlock on the connector pin, and stops that stay in force
 
 This release also carries the changes listed under 0.5.8, which was not published as a release.

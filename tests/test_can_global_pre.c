@@ -108,6 +108,15 @@ void run_can_global_pre_tests(int *failures)
     const uint8_t magic[4] = { 0xB0, 0x07, 0x1D, 0x5A };
     active_tool = TOOL_SOLDERING_IRON;
     fake_rtc.BKP0R = 0;
+    // A tool that never started timer 1 or 2 (a gripper, a dispenser): the entry must not write through those handles.
+    htim1.Instance = 0;
+    htim2.Instance = 0;
+    TEST_ASSERT(send_expect_reset(4, magic) == 1, "0x7F0 resets with no timer started");
+    TEST_ASSERT(fake_tim_compare[0] == 0xFFFFFFFFu, "and does not touch a timer that was never started");
+    TEST_ASSERT(gpio_wrote(EXP_TMC_EN_PORT, EXP_TMC_EN_PIN, GPIO_PIN_SET), "the driver of the expansion connector is disabled before the reset");
+    htim1.Instance = TIM3;
+    htim2.Instance = TIM3;
+    fake_rtc.BKP0R = 0;
     TEST_ASSERT(send_expect_reset(4, magic) == 1, "0x7F0 with the exact magic resets into the bootloader");
     TEST_ASSERT(fake_rtc.BKP0R == 0x7F0B5E55u, "and leaves the mark of an entry somebody asked for, which lets the bootloader answer the readback and the downgrade authorisation");
     TEST_ASSERT(fake_tim_compare[0] == 0, "reset path forces the PWM compare to 0 first");

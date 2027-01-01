@@ -50,7 +50,7 @@ add(0x00, "T12 SOLDERING IRON", [
     ("CONN_T12", "T12 soldering cartridge",
      ["Pin 1: +24V  -  wire: red (convention)",
       "Pin 2: T12- (MOSFET control)",
-      "Pin 3: NC  -  wire: no connection"]),
+      "Pin 3: GND"]),
     ("CONN_MOT", "Solder wire feeder motor (NEMA stepper, forward/reverse)", mot_pins(None)),
 ], notes=["This tool's own generic endstop input on CONN_SEN is NOT available - PB3 (the endstop line) is the same physical pin this tool's own wire feeder needs as its STEP output, and the two can't share it at once. A deliberate trade-off, not an oversight - the endstop was already optional for this tool.",
           "Wire feeder position is open-loop (no encoder) - tracked as an estimate and persisted across power cycles. Reset it after loading a fresh spool (CAN 0x131) so it starts meaning something again - see CANBUS.TXT."])
@@ -117,7 +117,7 @@ add(0x09, "ENGRAVING LASER DIODE (10W)", [
 # 0x0A 3D Printer - datos exactos del ejemplo real del usuario
 add(0x0A, "3D PRINTER (the busiest one)", [
     ("CONN_T12", "Hotend heater",
-     ["Pin 1: +24V  -  wire: red (convention)", "Pin 2: MOSFET control", "Pin 3: NC"]),
+     ["Pin 1: +24V  -  wire: red (convention)", "Pin 2: MOSFET control", "Pin 3: GND"]),
     ("CONN_MOT", "Extruder motor (NEMA stepper)", mot_pins(None)),
     ("CONN_SEN", "Hotend's 100k NTC thermistor (NOT the same circuit as the T12)",
      ["Pin 1: GND (to NTC)", "Pin 2: NTC (to PB0)", "Pin 3: NC", "Pin 4: NC"]),
@@ -158,15 +158,16 @@ add(0x0D, "HEAVY-DUTY ELECTROMAGNET", [
     ("CONN_T12", "Electromagnet coil - plain GPIO on/off (NOT a thermal loop for this tool)",
      ["Pin 1: +24V  -  wire: red (convention)",
       "Pin 2: Coil on/off (repurposed T12 MOSFET control pin, plain GPIO not PWM)",
-      "Pin 3: NC"]),
-], notes=["This tool repurposes the T12 heater's own MOSFET control pin as a plain on/off GPIO driver - it never runs the thermal PID loop the way the soldering iron does."])
+      "Pin 3: GND"]),
+], notes=["This tool repurposes the T12 heater's own MOSFET control pin as a plain on/off GPIO driver - it never runs the thermal PID loop the way the soldering iron does.",
+          "The board has no flyback diode: fit one across the coil, unless the magnet has its own."])
 
 # 0x0E Spot Welder
 add(0x0E, "SPOT WELDER HEAD", [
     ("CONN_T12", "Weld pulse driver (timed pulse, ~20ms resolution)",
      ["Pin 1: +24V  -  wire: red (convention)",
       "Pin 2: Pulse control (repurposed T12 MOSFET control pin)",
-      "Pin 3: NC"]),
+      "Pin 3: GND"]),
     ("CONN_SEN", "Surface-contact sensor (gates the pulse - refuses to fire unless HIGH)",
      ["Pin 1: GND", "Pin 2: NC",
       "Pin 3: Contact sensor  -  wire: active high, same input Vacuum Pickup uses", "Pin 4: NC"]),
@@ -202,7 +203,7 @@ add(0x13, "HOT AIR REWORK NOZZLE", [
     ("CONN_T12", "Heating element - shares the soldering iron's own exact thermal loop",
      ["Pin 1: +24V  -  wire: red (convention)",
       "Pin 2: MOSFET control (same thermal PID loop as the soldering iron)",
-      "Pin 3: NC"]),
+      "Pin 3: GND"]),
     ("CONN_DRILL", "Air turbine blower - shares the UV/drill/laser's own PWM channel",
      ["Pin 1: NC", "Pin 2: NC", "Pin 3: NC",
       "Pin 4: PWM (blower duty cycle, 0-255)",
@@ -232,7 +233,7 @@ add(0x18, "ULTRASONIC WELDER / PACKAGING SEALER", [
     ("CONN_T12", "Weld pulse driver (timed pulse, same shared mechanism as Spot Welder)",
      ["Pin 1: +24V  -  wire: red (convention)",
       "Pin 2: Pulse control (repurposed T12 MOSFET control pin)",
-      "Pin 3: NC"]),
+      "Pin 3: GND"]),
 ], notes=["Same shared pulse-timing mechanism as the Spot Welder - only one of the two tools is ever active at once.",
           "Real timing resolution is ~20ms (this project's own cyclic safety loop), not a true 1ms."])
 

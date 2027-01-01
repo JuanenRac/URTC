@@ -4,8 +4,9 @@
   "HAL_REPO": "https://github.com/STMicroelectronics/stm32f3xx_hal_driver.git",
   "HAL_COMMIT": "953955afe65f89e60e556bbcdba752597f5da65d",
   "CMSIS_DEVICE_REPO": "https://github.com/STMicroelectronics/cmsis_device_f3.git",
-  "CMSIS_DEVICE_TAG": "v2.3.8",
-  "CMSIS_CORE_REPO": "https://github.com/STMicroelectronics/cmsis_core.git"
+  "CMSIS_DEVICE_COMMIT": "5558e64e3675a1e1fcb1c71f468c7c407c1b1134",
+  "CMSIS_CORE_REPO": "https://github.com/STMicroelectronics/cmsis_core.git",
+  "CMSIS_CORE_COMMIT": "1f0cb46299afcb71934d25ce1763915d407c2a5b"
  },
  "flags": {
   "cpu": "-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard",
