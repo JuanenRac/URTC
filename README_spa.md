@@ -64,7 +64,7 @@ Several licences - see LICENSE
 | --- | :---: | --- |
 | Software | 🟡 | Compila y pasa las pruebas en un PC; la prueba en un cabezal real sigue pendiente. |
 | Pruebas | 🟢 | La batería de pruebas pasa en la CI en cada subida. |
-| Hardware real | 🟠 | Aún no se ha ejecutado con una placa real: la prueba de banco sigue pendiente. |
+| Hardware real | 🟡 | Probado en banco con una placa real; no está en uso diario y los últimos cambios no se han repetido en ella. |
 | Seguridad | 🟡 | Las versiones se firman con Ed25519 y se comprueban antes de usarlas; el manejo de las claves no lo ha revisado nadie más. |
 | Interfaz y protocolos | 🟡 | Las rutas o los mensajes que ofrece están documentados y probados con un cliente; aún no los han usado todos los clientes |
 | Actualizaciones | 🟠 | Las imágenes se actualizan por el bus CAN con el bootloader; una actualización firmada, una firma alterada y un id de hardware ajeno se prueban con el bootloader compilado para el PC, nunca en una placa |

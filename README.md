@@ -64,7 +64,7 @@ Several licences - see LICENSE
 | --- | :---: | --- |
 | Software | 🟡 | Builds and passes the tests on a PC; the run on a real tool head is still pending. |
 | Tests | 🟢 | The test suite passes in the CI on every push. |
-| Real hardware | 🟠 | No run on a real board yet: the bench test is still pending. |
+| Real hardware | 🟡 | Tried on a bench with a real board; not in daily use, and the latest changes have not been repeated on it. |
 | Security | 🟡 | Releases are signed with Ed25519 and checked before use; the key handling was not reviewed by anyone else. |
 | Interface and protocols | 🟡 | The routes or messages it offers are documented and tested with a client; not every client has used them yet |
 | Updates | 🟠 | Images are updated over the CAN bus with the bootloader; a signed update, a tampered signature and a foreign hardware id are tested against the bootloader built for the PC, never on a board |
