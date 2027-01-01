@@ -107,8 +107,9 @@ class SourceTests(unittest.TestCase):
         self.assertIn("Flash_ErasePages(BACKUP_APP_ADDR, pages_needed)", protocol)
         # the ST HAL default places the tick below every other interrupt
         hal_conf = ROOT / "build" / "common" / "HAL_Include" / "stm32f3xx_hal_conf.h"
-        if hal_conf.is_file():
-            self.assertIn("TICK_INT_PRIORITY            ((uint32_t)(1U<<__NVIC_PRIO_BITS) - 1U)", text(hal_conf))
+        if not hal_conf.is_file():
+            self.skipTest("the ST HAL is not downloaded here (build/): the SysTick priority was not checked; everything above was")
+        self.assertIn("TICK_INT_PRIORITY            ((uint32_t)(1U<<__NVIC_PRIO_BITS) - 1U)", text(hal_conf))
 
     def test_the_bridge_publishes_a_version_only_when_the_slave_answers_as_its_bootloader(self):
         bridge = text(ROOT / "src" / "F303-master" / "firmware_can_slavebridge.c")

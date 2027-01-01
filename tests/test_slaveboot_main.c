@@ -193,6 +193,7 @@ static void test_main(int *failures)
         // an update is under way when the loop starts to run: the last activity was now
         master_writes(start, 9);
         update_last_activity_tick = fake_tick;
+        update_progress_percent = 42;
         slaveboot_main_entry();
     }
     fake_reset_jmp_armed = 0;
@@ -208,6 +209,7 @@ static void test_main(int *failures)
     TEST_ASSERT(sda_scl >= 0 && fake_gpio_inits[sda_scl].init.Mode == GPIO_MODE_AF_OD && fake_gpio_inits[sda_scl].init.Alternate == GPIO_AF4_I2C1, "PB6 and PB7 are the I2C1 lines, open drain, alternate function 4");
     TEST_ASSERT(fake_i2c_listen_count >= 1, "it listens for its address");
     TEST_ASSERT(update_in_progress == 0 && current_status == STATUS_LISTENING, "an update with no data for ten seconds (200 passes of 50 ms) is abandoned and the bootloader listens again");
+    TEST_ASSERT(update_progress_percent == 0xFF, "an abandoned update leaves no progress behind");
     TEST_ASSERT(fake_tick >= 1000 + 290 * 50 && fake_tick <= 1000 + 300 * 50, "every pass waits 50 ms");
 }
 

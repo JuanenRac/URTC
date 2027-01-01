@@ -788,6 +788,11 @@ static void weld(int *failures)
     Handle_CAN_WeldPulse();
     TEST_ASSERT(weld_pulse_duration_ms == 2000, "the ultrasonic pulse is limited to 2000 ms too");
     weld_pulse_active = 0;
+    uint8_t zero_length[3] = {0x01, 0x00, 0x00};
+    fake_gpio_write_count = 0;
+    RX(0x200, 3, zero_length);
+    Handle_CAN_WeldPulse();
+    TEST_ASSERT(weld_pulse_active == 0 && fake_gpio_write_count == 0, "a pulse of 0 ms does not drive the output");
     RX(0x200, 3, not_fire);
     Handle_CAN_WeldPulse();
     TEST_ASSERT(weld_pulse_active == 0, "only 0x01 fires the ultrasonic welder");

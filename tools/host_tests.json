@@ -1516,7 +1516,8 @@
     "-Dmain=bootloader_main_entry",
     "-DURTC_HOST_TEST",
     "-DURTC_TRUST_DEV",
-    "-DURTC_BOOT_CONFIRM_LIMIT=0"
+    "-DURTC_BOOT_CONFIRM_LIMIT=0",
+    "-DURTC_BOOT_CONFIRM_OFF_SUITE"
    ]
   },
   {

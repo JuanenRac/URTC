@@ -174,6 +174,7 @@ void Control_SolderingIron_PID(void) {
     } else if ((int32_t)current_temperature > (int32_t)target_temperature + 2) {
         heater_on = 0;
     }
+    if (target_temperature == 0) heater_on = 0; // off means off, also with a reading of 2 C or less
     // Thermal runaway guard (loose thermocouple / tip without contact): see
     // thermal_guard.h. Checked with this cycle's real decision, before the
     // pin is driven.
@@ -310,6 +311,7 @@ void Control_3D_Hotend_PID(void) {
     } else if ((int32_t)current_temperature > (int32_t)target_temperature + 2) {
         hotend_heater_on = 0;
     }
+    if (target_temperature == 0) hotend_heater_on = 0; // off means off, also with a reading of 2 C or less
     // Thermal runaway guard (thermistor fallen out of the block): see
     // thermal_guard.h.
     if (ThermalGuard_Apply(ThermalGuard_Check(&hotend_guard, &HOTEND_GUARD_LIMITS, HAL_GetTick(),

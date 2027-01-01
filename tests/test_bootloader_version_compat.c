@@ -31,7 +31,7 @@ static const version_compat_command_vec_t *vector(const char *name)
     for (unsigned i = 0; i < VERSION_COMPAT_COMMAND_VECTOR_COUNT; i++)
         if (strcmp(VERSION_COMPAT_COMMAND_VECTORS[i].name, name) == 0) return &VERSION_COMPAT_COMMAND_VECTORS[i];
     printf("  MISSING version compat case %s\n", name);
-    return &VERSION_COMPAT_COMMAND_VECTORS[0];
+    exit(1);
 }
 
 // The head of the vectors: its unique ID gives the serial the commands are addressed to.

@@ -71,6 +71,7 @@ void Handle_CAN_WeldPulse(void) {
         // hold CONN_T12 energized for up to 65 seconds (0xFFFF) instead of
         // a normal short pulse.
         uint16_t raw_duration = ((uint16_t)rxData[1] << 8) | rxData[2];
+        if (raw_duration == 0) return; // a pulse of 0 ms is no pulse, whatever the configured minimum
         weld_pulse_duration_ms = urtc_weld_clamp_ms(raw_duration);
         weld_pulse_start_tick = HAL_GetTick();
         weld_pulse_active = 1;
@@ -82,6 +83,7 @@ void Handle_CAN_WeldPulse(void) {
         // No contact-sensor gate - doc #15 doesn't call for one the way
         // doc #4 explicitly does.
         uint16_t raw_duration = ((uint16_t)rxData[1] << 8) | rxData[2];
+        if (raw_duration == 0) return;
         weld_pulse_duration_ms = urtc_weld_clamp_ms(raw_duration); // see the same clamp's own comment above
         weld_pulse_start_tick = HAL_GetTick();
         weld_pulse_active = 1;

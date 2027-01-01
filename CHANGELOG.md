@@ -29,6 +29,10 @@ None of the changes below has been run on a board; they are checked by the host 
 - **The tool that was chosen without jumpers survives an update:** when the saved state cannot be used, the stored free choice of tool is used.
 - **Every page of a CAN update is acknowledged when the board is ready for the next one:** the progress bar is drawn before the acknowledgement; the host twin now loses frames sent while the chip is busy.
 - **The expansion slave no longer waits on its sensor bus inside the link interrupt:** the ADS1115 and the thermal cameras are served from the main loop, and a camera frame is read in blocks (not tried with a real camera).
+- **A heater set to 0 is off:** the soldering iron and the hotend no longer keep heating when the sensor reads 2 C or less.
+- **A welding pulse of 0 ms does nothing,** also in a build with a minimum length.
+- **The update progress of the expansion slave goes back to "none"** after a failed or abandoned update.
+- **Tests that could pass on nothing:** a missing signed case, version header or version macro now fails the suite.
 - **Tests that never ran now run:** seventeen Python tests written as plain functions are test cases, and the CI installs `cryptography`, so the signing tests are no longer skipped.
 - **Documentation:** the inductor, capacitor and resistor list of the bill of materials, the fixed CAN terminator, the ground pin of the T12 connector, the flyback diode the electromagnet needs, the drill connector pins, the laser interlock, the compile guide, the signing and bus speed described by the security documents, and what has been tried on a board.
 

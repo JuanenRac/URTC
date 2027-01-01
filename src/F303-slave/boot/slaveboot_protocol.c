@@ -495,6 +495,7 @@ void HandleEndUpdate(uint8_t *data) {
 }
 
 static void FailUpdate(uint8_t reason) {
+    update_progress_percent = 0xFF; // no update under way
     current_status = STATUS_VERIFY_FAIL;
     verify_fail_reason = reason;
     update_awaiting_confirm = 0;
