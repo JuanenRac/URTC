@@ -64,7 +64,7 @@ Several licences - see LICENSE
 | --- | :---: | --- |
 | Logiciel | 🟡 | Compile et passe les tests sur PC ; l'essai sur une vraie tête d'outil reste à faire. |
 | Tests | 🟢 | La suite de tests passe dans la CI à chaque push. |
-| Matériel réel | 🟠 | Pas encore d'essai sur une vraie carte : l'essai au banc reste à faire. |
+| Matériel réel | 🟡 | Essayé au banc avec une vraie carte ; pas en usage quotidien, et les derniers changements n'y ont pas été rejoués. |
 | Sécurité | 🟡 | Les versions sont signées en Ed25519 et vérifiées avant usage ; la gestion des clés n'a été relue par personne d'autre. |
 | Interface et protocoles | 🟡 | Les routes ou les messages proposés sont documentés et testés avec un client ; tous les clients ne les ont pas encore utilisés |
 | Mises à jour | 🟠 | Les images sont mises à jour par le bus CAN avec le bootloader ; une mise à jour signée, une signature altérée et un identifiant matériel étranger sont testés avec le bootloader compilé pour le PC, jamais sur une carte |

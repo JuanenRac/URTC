@@ -7,6 +7,7 @@ All notable changes to this project are documented here.
 - **Rollback floor**: 0.5.9 is written in the counter ledger and the lowest counter an official main bootloader accepts is now 11.
 
 - **Compatibility table**: refreshed from URTC-COMMON; its row for this firmware names 0.5.9.
+- **Project status:** the row for real hardware in the eight README files says that the firmware was tried on a bench with a real board.
 
 None of the changes below has been run on a board; they are checked by the host tests.
 

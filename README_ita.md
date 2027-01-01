@@ -64,7 +64,7 @@ Several licences - see LICENSE
 | --- | :---: | --- |
 | Software | 🟡 | Compila e supera i test su PC; la prova su una testa utensile reale è ancora da fare. |
 | Test | 🟢 | La suite di test passa nella CI a ogni push. |
-| Hardware reale | 🟠 | Nessuna esecuzione su una scheda reale: la prova al banco è ancora da fare. |
+| Hardware reale | 🟡 | Provato al banco con una scheda reale; non è in uso quotidiano e le ultime modifiche non sono state ripetute su di essa. |
 | Sicurezza | 🟡 | Le versioni sono firmate con Ed25519 e verificate prima dell'uso; la gestione delle chiavi non è stata rivista da nessun altro. |
 | Interfaccia e protocolli | 🟡 | Le rotte o i messaggi offerti sono documentati e provati con un client; non tutti i client li hanno ancora usati |
 | Aggiornamenti | 🟠 | Le immagini si aggiornano sul bus CAN con il bootloader; un aggiornamento firmato, una firma alterata e un id hardware estraneo sono provati con il bootloader compilato per il PC, mai su una scheda |
