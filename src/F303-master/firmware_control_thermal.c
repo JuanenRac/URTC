@@ -9,6 +9,7 @@
 #include "firmware_thermal_stats.h"
 #include "firmware_features.h"
 #include "t12_settle.h"
+#include "urtc_can_ids.h"
 
 // Last thermal-guard fault (ThermalGuardFault_t), 0 = none. Reported as the
 // 5th byte of the 0x111 state answer so a host knows WHY the board blocked
@@ -35,7 +36,7 @@ static const ThermalGuardLimits_t T12_GUARD_LIMITS = {
     .hold_period_ms = 45000, .hold_hysteresis_c = 40, .retarget_min_rise_c = URTC_THERMAL_GUARD_RETARGET_C,
 };
 static const ThermalGuardLimits_t HOTEND_GUARD_LIMITS = {
-    .max_temp_c = 310, .watch_period_ms = 40000, .watch_min_rise_c = 2, .watch_band_c = 10,
+    .max_temp_c = 320, .watch_period_ms = 40000, .watch_min_rise_c = 2, .watch_band_c = 10,
     .hold_period_ms = 40000, .hold_hysteresis_c = 15, .retarget_min_rise_c = URTC_THERMAL_GUARD_RETARGET_C,
 };
 static ThermalGuard_t t12_guard;
@@ -189,15 +190,15 @@ void Control_SolderingIron_PID(void) {
 // FLASH OPTIMIZATION: replaces the float/logf() Beta-equation calculation.
 // The Cortex-M4F has a single-precision FPU, but the log() call still pulls
 // in several KB of C library code (logf and its helpers) for a calculation
-// that only ever needed to run 33 times' worth of precision. This table was generated
+// that only ever needed to run 34 times' worth of precision. This table was generated
 // from the exact same formula (R_PULLUP=4.7k, Beta=3950, R0=100k, T0=25C),
-// sampled every 10C from 0 to 320C (deliberately uniform in TEMPERATURE, not
+// sampled every 10C from 0 to 330C (deliberately uniform in TEMPERATURE, not
 // ADC counts, since the curve is steep enough that uniform-ADC spacing gave
 // interpolation errors over 100C at the extremes - this spacing keeps the
 // worst-case linear-interpolation error to 0.45C across the whole range).
 // {raw_adc, temperature_C}, ascending by raw_adc.
-static const int16_t NTC_TABLE[33][2] = {
-    {116,320},{130,310},{146,300},{164,290},{185,280},{210,270},{239,260},
+static const int16_t NTC_TABLE[34][2] = {
+    {105,330},{116,320},{130,310},{146,300},{164,290},{185,280},{210,270},{239,260},
     {273,250},{313,240},{360,230},{416,220},{482,210},{560,200},{653,190},
     {763,180},{893,170},{1045,160},{1221,150},{1423,140},{1650,130},
     {1901,120},{2169,110},{2447,100},{2724,90},{2989,80},{3232,70},
@@ -206,8 +207,8 @@ static const int16_t NTC_TABLE[33][2] = {
 
 static int16_t NTC_Lookup(uint16_t raw_adc) {
     if (raw_adc <= (uint16_t)NTC_TABLE[0][0]) return NTC_TABLE[0][1];
-    if (raw_adc >= (uint16_t)NTC_TABLE[32][0]) return NTC_TABLE[32][1];
-    for (uint8_t i = 0; i < 32; i++) {
+    if (raw_adc >= (uint16_t)NTC_TABLE[33][0]) return NTC_TABLE[33][1];
+    for (uint8_t i = 0; i < 33; i++) {
         int16_t adc0 = NTC_TABLE[i][0], adc1 = NTC_TABLE[i+1][0];
         if ((int16_t)raw_adc >= adc0 && (int16_t)raw_adc <= adc1) {
             int16_t t0 = NTC_TABLE[i][1], t1 = NTC_TABLE[i+1][1];
@@ -224,7 +225,7 @@ static int16_t NTC_Lookup(uint16_t raw_adc) {
             return (int16_t)(t0 + (numerator + rounding) / denom);
         }
     }
-    return NTC_TABLE[32][1]; // unreachable given the guards above
+    return NTC_TABLE[33][1]; // unreachable given the guards above
 }
 
 void Control_3D_Hotend_PID(void) {
@@ -272,7 +273,7 @@ void Control_3D_Hotend_PID(void) {
     HAL_ADC_Stop(&hadc);
 
     // Independent safety ceiling for the extruder block
-    if (target_temperature > 300) {
+    if (target_temperature > URTC_NOZZLE_SETPOINT_MAX_C) {
         target_temperature = 0;
         RAISE_SYSTEM_ERROR(URTC_ERROR_REASON_THERMAL);
     }

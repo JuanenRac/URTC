@@ -261,7 +261,7 @@ GENERATED REFERENCE (from the specification in URTC-COMMON)
 
 Tool table
 
-[[ BEGIN GENERATED tool_table sha256=46caf21924f00b27f433e75606ecaeae347f4bf6e172051efec0e17697d8f42c ]]
+[[ BEGIN GENERATED tool_table sha256=3d344aed4bd3b14f553c0b052bfcccd0dd5d18a002b294d3bc13a8d642d5b38e ]]
 Generated from spec/tools.json of URTC-COMMON by tools/generate_tools_doc.py. Do not edit between the markers.
 
 | ID | Tool | Kind | Range (default) | Watchdog | Expansion board |
@@ -276,7 +276,7 @@ Generated from spec/tools.json of URTC-COMMON by tools/generate_tools_doc.py. Do
 | 7 (0x07) | NEMA Heavy-Duty Gripper | motion | 0 to 100 % (80) | - | none |
 | 8 (0x08) | AOI Camera Inspection Ring | telemetry | 0 to 100 % (100) | - | none |
 | 9 (0x09) | Engraving Laser Diode (10W) | actuator | 0 to 100 % (0) | 250 ms | none |
-| 10 (0x0A) | 3D Printing Hotend | actuator | 20 to 300 °C (215) | 250 ms | none |
+| 10 (0x0A) | 3D Printing Hotend | actuator | 20 to 310 °C (215) | 250 ms | none |
 | 11 (0x0B) | 3D Scanner Contact Probe | telemetry | 0 to 99999 pts (0) | - | none |
 | 12 (0x0C) | SMT Pick & Place Head | motion | -180 to 180 ° (0) | - | none |
 | 13 (0x0D) | Heavy-Duty Electromagnet | actuator | 0 to 100 % (50) | - | none |
