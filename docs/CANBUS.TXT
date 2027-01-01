@@ -2328,7 +2328,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 
 C. Field layouts and examples
 
-[[ BEGIN GENERATED layouts sha256=df133dfbd68c045353ae8d3ce2929134f85c89ee77ec1c280e98c5c3de7f5453 ]]
+[[ BEGIN GENERATED layouts sha256=4f2f4b04b190e9a8daf0e219a1758e5e1baf76ea15ccd98f752dead13898ca71 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 ### 0x095 IMPACT_EVENT - Impact register (touch probe, maximum priority)
@@ -2592,7 +2592,7 @@ request, DLC 6
 
 | Byte | Width | Type | Field | Values | Note |
 |---|---|---|---|---|---|
-| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | 0 to 300 C. A setpoint above 300 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
+| 0 | 2 | u16 | nozzle_setpoint_c | 0..310, C | 0 to 310 C. A setpoint above 310 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
 | 2 | 1 | u8 | extruder_direction | enum extruder_direction |  |
 | 3 | 3 | u24 | extruder_steps |  |  |
 
@@ -2604,7 +2604,7 @@ request (heater_only), DLC 2: Only the heater: the setpoint is set and the watch
 
 | Byte | Width | Type | Field | Values | Note |
 |---|---|---|---|---|---|
-| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | 0 to 300 C. A setpoint above 300 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
+| 0 | 2 | u16 | nozzle_setpoint_c | 0..310, C | 0 to 310 C. A setpoint above 310 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
 
 Example keep a 200 C setpoint alive without touching the extruder: data 00C8 (nozzle_setpoint_c=200)
 
@@ -4479,7 +4479,7 @@ clear_error_result - Outcome of the last clear-error command (prefix CLEAR_ERROR
 
 F. Constants
 
-[[ BEGIN GENERATED constants sha256=df76fa5efc875b002afb542c0f173f4c93685b6e9ca09567e9b44f2d00025691 ]]
+[[ BEGIN GENERATED constants sha256=0ab0137cc20b2349af271239e003e9e9cab3656cd681f744603644a063d4e2f2 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 | Name | Value | Unit | Group | Title |
@@ -4517,7 +4517,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 | READBACK_ACK_TIMEOUT_MS | 3000 | ms | timing | The bootloader gives up on a read-back page not acknowledged in this time |
 | HOTEND_FAN_STALL_MS | 3000 | ms | timing | Hotend fan at duty above 0 with 0 RPM for this long is a critical error |
 | HEATER_SETPOINT_MAX_C | 445 | C | protocol | Highest heater setpoint the firmware accepts (soldering iron and hot air) |
-| NOZZLE_SETPOINT_MAX_C | 300 | C | protocol | Highest nozzle setpoint: above it the firmware sets the setpoint to 0 and latches the thermal critical error |
+| NOZZLE_SETPOINT_MAX_C | 310 | C | protocol | Highest nozzle setpoint: above it the firmware sets the setpoint to 0 and latches the thermal critical error |
 | AOI_STROBE_MAX_MS | 500 | ms | protocol | Highest strobe period the hosts offer |
 | WELD_PULSE_MAX_MS | 2000 | ms | protocol | Longest weld pulse; the firmware clamps to it |
 | PASTE_PULSE_MAX_MS | 255 | ms | protocol | Longest paste-jetting pulse that fits the byte |

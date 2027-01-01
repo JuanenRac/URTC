@@ -16,7 +16,7 @@
     },
     "urtc_can_ids.h": {
       "from": "generated/urtc_can_ids.h",
-      "sha256": "94d078e8a0446998cb637db5d43a17ecea5c6efeee830280b4e57e938e1708fc"
+      "sha256": "efa6907caef1d495a0103622556473be19cf079d2d990a5a58c391b47212a373"
     },
     "urtc_downgrade_order.h": {
       "from": "firmware_base/urtc_downgrade_order.h",

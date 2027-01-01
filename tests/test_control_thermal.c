@@ -282,13 +282,13 @@ static void pid_instead_of_hysteresis(int *failures)
 static void ntc(int *failures)
 {
     world(TOOL_3D_PRINTER);
-    const struct { uint32_t raw; int celsius; } points[] = { { 116, 320 }, { 560, 200 }, { 1045, 160 }, { 2447, 100 }, { 3232, 70 }, { 4039, 0 } };
+    const struct { uint32_t raw; int celsius; } points[] = { { 105, 330 }, { 116, 320 }, { 560, 200 }, { 1045, 160 }, { 2447, 100 }, { 3232, 70 }, { 4039, 0 } };
     for (unsigned i = 0; i < sizeof points / sizeof points[0]; i++) {
         hotend_at(points[i].raw);
         TEST_ASSERT(current_temperature == points[i].celsius, "a point of the thermistor table is read as its temperature");
     }
     hotend_at(20);
-    TEST_ASSERT(current_temperature == 320, "below the first point of the table it stays at the first (hottest)");
+    TEST_ASSERT(current_temperature == 330, "below the first point of the table it stays at the first (hottest)");
     hotend_at(4080);
     TEST_ASSERT(current_temperature == 0, "above the last point it stays at the last (coldest)");
     uint16_t previous = 400;
@@ -296,7 +296,7 @@ static void ntc(int *failures)
     for (uint32_t raw = 16; raw < 4090; raw++) {
         world(TOOL_3D_PRINTER);
         hotend_at(raw);
-        monotonic = monotonic && current_temperature <= previous && current_temperature <= 320;
+        monotonic = monotonic && current_temperature <= previous && current_temperature <= 330;
         previous = current_temperature;
     }
     TEST_ASSERT(monotonic, "a higher reading is never a higher temperature, over the whole valid range");
@@ -321,9 +321,16 @@ static void hotend_impossible_readings(int *failures)
 static void hotend_ceiling_and_hysteresis(int *failures)
 {
     world(TOOL_3D_PRINTER);
-    target_temperature = 301;
+    target_temperature = 311;
     hotend_at(1045);
-    TEST_ASSERT(target_temperature == 0 && system_error_flag == 1 && heater_pin() == PIN_LOW, "a set-point above 300 C is wiped and latches the error");
+    TEST_ASSERT(target_temperature == 0 && system_error_flag == 1 && heater_pin() == PIN_LOW, "a set-point above 310 C is wiped and latches the error");
+
+    world(TOOL_3D_PRINTER);
+    target_temperature = 310;
+    hotend_at(1045);
+    TEST_ASSERT(target_temperature == 310 && system_error_flag == 0 && heater_pin() == PIN_HIGH, "310 C itself is allowed");
+    hotend_at(126);    // about 313 C: the overshoot of the band at 310 C is not a fault
+    TEST_ASSERT(thermal_fault_code == THERMAL_GUARD_OK && system_error_flag == 0 && heater_pin() == PIN_LOW, "above the band at 310 C it cuts and nothing latches");
 
     world(TOOL_3D_PRINTER);
     target_temperature = 200;
@@ -339,8 +346,8 @@ static void hotend_max_temperature(int *failures)
 {
     world(TOOL_3D_PRINTER);
     target_temperature = 200;
-    hotend_at(116);    // 320 C: above the hard ceiling of 310 C
-    TEST_ASSERT(thermal_fault_code == THERMAL_GUARD_MAXTEMP && system_error_flag == 1 && target_temperature == 0 && heater_pin() == PIN_LOW, "above 310 C the guard latches the fault whatever the set-point");
+    hotend_at(105);    // 330 C: above the hard ceiling of 320 C
+    TEST_ASSERT(thermal_fault_code == THERMAL_GUARD_MAXTEMP && system_error_flag == 1 && target_temperature == 0 && heater_pin() == PIN_LOW, "above 320 C the guard latches the fault whatever the set-point");
 }
 
 static void hotend_stuck(int *failures)
@@ -402,7 +409,7 @@ int main(void)
     failures += isolated(ntc, "the thermistor table");
     failures += isolated(hotend_impossible_readings, "the hotend: an impossible reading");
     failures += isolated(hotend_ceiling_and_hysteresis, "the hotend: the ceiling and the hysteresis");
-    failures += isolated(hotend_max_temperature, "the hotend: above 310 C");
+    failures += isolated(hotend_max_temperature, "the hotend: above 320 C");
     failures += isolated(hotend_stuck, "the hotend: heating with the heater off");
     failures += isolated(hotend_no_rise, "the hotend: no rise");
     if (failures == 0) {

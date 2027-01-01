@@ -85,7 +85,7 @@ static const ThermalGuardLimits_t T12 = {
     .hold_period_ms = 45000, .hold_hysteresis_c = 40,
 };
 static const ThermalGuardLimits_t HOTEND = {
-    .max_temp_c = 310, .watch_period_ms = 40000, .watch_min_rise_c = 2, .watch_band_c = 10,
+    .max_temp_c = 320, .watch_period_ms = 40000, .watch_min_rise_c = 2, .watch_band_c = 10,
     .hold_period_ms = 40000, .hold_hysteresis_c = 15,
 };
 
@@ -179,8 +179,8 @@ void run_thermal_guard_tests(int *failures)
     // 9. MAXTEMP on the measured value (stuck MOSFET overshooting).
     {
         ThermalGuard_t g; ThermalGuard_Reset(&g);
-        TEST_ASSERT(ThermalGuard_Check(&g, &HOTEND, 0, 0, 311, 200) == THERMAL_GUARD_MAXTEMP, "311 C on the hotend -> MAXTEMP");
-        TEST_ASSERT(ThermalGuard_Check(&g, &HOTEND, 0, 0, 310, 200) == THERMAL_GUARD_OK, "310 C is still allowed");
+        TEST_ASSERT(ThermalGuard_Check(&g, &HOTEND, 0, 0, 321, 200) == THERMAL_GUARD_MAXTEMP, "321 C on the hotend -> MAXTEMP");
+        TEST_ASSERT(ThermalGuard_Check(&g, &HOTEND, 0, 0, 320, 200) == THERMAL_GUARD_OK, "320 C is still allowed");
         TEST_ASSERT(ThermalGuard_Check(&g, &HOTEND, 0, 0, 400, 0) == THERMAL_GUARD_MAXTEMP, "MAXTEMP applies even with the heater commanded off");
     }
 

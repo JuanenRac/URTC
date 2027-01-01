@@ -154,7 +154,7 @@ see `docs/TOOLS.TXT` (peripheral summary) and `docs/CANBUS.TXT`
 Two of these deserve a specific safety note, both already covered in
 depth by `docs/PINOUT_CONNECTORS.TXT` and `docs/CANBUS.TXT`: the soldering iron and
 3D-printer hotend are true **bang-bang thermal control**, not PID in the
-classical sense — ±2 °C hysteresis, a hard 445 °C/300 °C ceiling
+classical sense — ±2 °C hysteresis, a hard 445 °C/310 °C ceiling
 respectively (445, not 450, for the soldering iron specifically - the
 ADC's own measurable range tops out close enough to 450 that the
 current-vs-target shutoff comparison could never actually trigger at

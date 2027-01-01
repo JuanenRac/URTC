@@ -138,9 +138,9 @@
 170 00C801000010 valid example
 170 000001000000 valid example
 170 000000000000 valid nozzle_setpoint_c=0
-170 009600000000 valid nozzle_setpoint_c=150
-170 012C00000000 valid nozzle_setpoint_c=300
-170 012D00000000 invalid nozzle_setpoint_c=301 outside the range
+170 009B00000000 valid nozzle_setpoint_c=155
+170 013600000000 valid nozzle_setpoint_c=310
+170 013700000000 invalid nozzle_setpoint_c=311 outside the range
 170 FFFF00000000 invalid nozzle_setpoint_c=65535 outside the range
 170 000000000000 valid extruder_direction=0
 170 000001000000 valid extruder_direction=1
@@ -159,9 +159,9 @@
 170 00C8 valid example
 170 0000 valid example
 170 0000 valid nozzle_setpoint_c=0
-170 0096 valid nozzle_setpoint_c=150
-170 012C valid nozzle_setpoint_c=300
-170 012D invalid nozzle_setpoint_c=301 outside the range
+170 009B valid nozzle_setpoint_c=155
+170 0136 valid nozzle_setpoint_c=310
+170 0137 invalid nozzle_setpoint_c=311 outside the range
 170 FFFF invalid nozzle_setpoint_c=65535 outside the range
 170 - invalid length 0
 170 3A invalid length 1

@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **3D printer nozzle up to 310 C, as the tool rack asks:** the highest set-point of the hot end goes from 300 to 310 C (311 C is refused and latches the thermal error), the guard on the measured temperature from 310 to 320 C and the thermistor table now reaches 330 C. Not run on a board. The firmware names only a 100 k thermistor, and the usual glass-bead parts are rated for 300 C or less: check the rating of the sensor and of the hot end fitted before printing above 300 C.
 - - The shared code and texts copied from URTC-COMMON are up to date with its latest changes.
 
 - **Rollback floor**: 0.5.9 is written in the counter ledger and the lowest counter an official main bootloader accepts is now 11.
