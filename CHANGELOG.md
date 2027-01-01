@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Compatibility table**: refreshed from URTC-COMMON; its row for this firmware names 0.5.9.
+
 None of the changes below has been run on a board; they are checked by the host tests.
 
 ### Changed
