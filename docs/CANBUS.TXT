@@ -1559,10 +1559,11 @@ Effect: cuts power to every actuator inline (motors, heaters, laser -
         not deferred to a future loop iteration), then resets the chip.
         The bootloader takes over from here. The stepper drivers of both
         boards are disabled and the channels of the paste valve stopped.
-  Boot confirmation (build value URTC_BOOT_CONFIRM_LIMIT, 0 = off, the
-        default): with a limit N the bootloader counts the starts of an
-        application that never confirmed itself and stays in the bootloader
-        after N of them; the application confirms after 5 s of running.
+  Boot confirmation (build value URTC_BOOT_CONFIRM_LIMIT, default 3, 0 =
+        off): the main bootloader counts the starts of an application that
+        never confirmed itself and stays in the bootloader after that many; the
+        application confirms after 5 s of running. Starting an update or
+        removing the power clears the count.
 
 ID: 0x7F1 [Master -> URTC Tool Head, handled by the BOOTLOADER]
 Start update

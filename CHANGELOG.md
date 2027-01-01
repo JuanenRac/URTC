@@ -18,7 +18,7 @@ None of the changes below has been run on a board; they are checked by the host 
 
 ### Added
 
-- **Boot confirmation (off by default):** with `URTC_BOOT_CONFIRM_LIMIT` above 0 the main bootloader stays in the bootloader after that many starts of an application that never confirmed itself.
+- **Boot confirmation (on):** the main bootloader stays in the bootloader after 3 starts in a row of an application that never confirmed itself; the application confirms after 5 s of running, and removing the power clears the count. `URTC_BOOT_CONFIRM_LIMIT=0` turns it off. The bootloader and the application have to be updated together.
 - **Tests:** a restarted master under the stop following, the pinned sources and a check that every Python test file runs at least one case.
 
 ### Fixed
