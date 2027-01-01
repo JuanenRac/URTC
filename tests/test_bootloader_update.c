@@ -20,6 +20,7 @@
 #define _GNU_SOURCE
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 
@@ -82,6 +83,7 @@ static const BootSigCase *find_case(uint32_t size, uint32_t vmaj, uint32_t vmin,
 {
     const BootSigCase *c = find_case_ex(size, vmaj, vmin, counter, 0, THIS_HARDWARE_ID);
     if (!c) printf("  MISSING signed case %u/%u/0x%04X/%u\n", (unsigned)size, (unsigned)vmaj, (unsigned)vmin, (unsigned)counter);
+    if (!c) exit(1);
     return c;
 }
 
@@ -133,8 +135,7 @@ static const uint8_t *downgrade_case(const char *name)
     for (unsigned i = 0; i < BOOT_DOWNGRADE_CASE_COUNT; i++)
         if (strcmp(BOOT_DOWNGRADE_CASES[i].name, name) == 0) return BOOT_DOWNGRADE_CASES[i].order;
     printf("  MISSING downgrade case %s\n", name);
-    static const uint8_t none[76] = {0};
-    return none;
+    exit(1);                                 // an order of zeros is always refused: the refusal tests would pass on nothing
 }
 
 // The first `chunks` of the 11 frames of a signed downgrade order on 0x7FD: index, then 7 bytes.
@@ -212,7 +213,7 @@ static void run_update(Upd u)
 {
     make_image(u.size);
     const BootSigCase *c = find_case_ex(u.size, u.vmaj, u.vmin, u.counter, u.other_key, u.signed_hw);
-    if (!c) { printf("  MISSING signed case %u/%u/0x%04X/%u\n", (unsigned)u.size, (unsigned)u.vmaj, (unsigned)u.vmin, (unsigned)u.counter); return; }
+    if (!c) { printf("  MISSING signed case %u/%u/0x%04X/%u\n", (unsigned)u.size, (unsigned)u.vmaj, (unsigned)u.vmin, (unsigned)u.counter); exit(1); }
     uint8_t record[76];
     memcpy(record, c->record, 76);
     if (u.bad_sig) record[40] ^= 0x01;

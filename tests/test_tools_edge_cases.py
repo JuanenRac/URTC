@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import random
 import subprocess
 import sys
@@ -252,14 +253,19 @@ class HeaderVersionTests(unittest.TestCase):
 
     def test_the_real_headers_of_the_repository_give_a_three_part_version(self):
         manifest = json.loads((ROOT / "urtc.project.json").read_text(encoding="utf-8"))
-        headers = sorted(ROOT.glob("src/**/*version*.h"))
-        self.assertTrue(headers or manifest)  # the manifest always exists; a repository layout without headers is not an error here
+        declares = re.compile(r"^#define (\w+_VERSION)_MAJOR[ \t]+\d", re.M)
+        headers = sorted(p for p in ROOT.glob("src/**/*.h") if declares.search(p.read_text(encoding="utf-8", errors="replace")))
+        self.assertTrue(manifest)
+        self.assertTrue(headers, "no version header was found: the loop below would check nothing")
+        checked = 0
         for path in headers:
             text = path.read_text(encoding="utf-8")
-            for prefix in sorted({m.split("_MAJOR")[0].split()[-1] for m in text.splitlines() if "_MAJOR" in m and "#define" in m}):
+            for prefix in sorted(set(declares.findall(text))):
                 code, out, _ = _run(header_version.main, ["x", str(path), prefix])
                 self.assertEqual(code, 0)
                 self.assertRegex(out, r"^\d+\.\d+\.\d+\n$")
+                checked += 1
+        self.assertGreater(checked, 0, "no version macro was found in any header")
 
 
 class ChangelogEdgeTests(unittest.TestCase):

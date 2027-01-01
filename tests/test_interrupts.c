@@ -215,7 +215,7 @@ static void test_error_state(int *failures)
     system_error_flag = 1;
     active_tool = TOOL_DRILL;
     HAL_TIM_PeriodElapsedCallback(&t3);
-    TEST_ASSERT(wrote(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET), "the drill brake line is released");
+    TEST_ASSERT(wrote(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET), "the drill brake is applied (line low)");
     world();
     system_error_flag = 1;
     active_tool = TOOL_CRIMPING_ACTUATOR;

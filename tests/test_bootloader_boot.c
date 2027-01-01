@@ -270,6 +270,9 @@ static void install_application(void)
 // ---- an application that never confirms (URTC_BOOT_CONFIRM_LIMIT) ------------------------------------------------------------------------------
 static void test_boot_confirmation(int *failures)
 {
+#ifndef URTC_BOOT_CONFIRM_OFF_SUITE
+    TEST_ASSERT(URTC_BOOT_CONFIRM_LIMIT == 3, "the confirmation ships switched on: three starts");
+#endif
     // the rule itself
     uint32_t reg = 0xFFFFFFFFu;
     TEST_ASSERT(urtc_boot_confirm_take(0, &reg) == 1 && reg == 0xFFFFFFFFu, "with the limit at 0 the application is always started and nothing is counted");

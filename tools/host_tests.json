@@ -1489,7 +1489,7 @@
    ]
   },
   {
-   "name": "bootloader_boot_confirm",
+   "name": "bootloader_boot_confirm_off",
    "test": "tests/test_bootloader_boot.c",
    "sources": [
     "tests/host_hal/fake_hal.c",
@@ -1516,7 +1516,8 @@
     "-Dmain=bootloader_main_entry",
     "-DURTC_HOST_TEST",
     "-DURTC_TRUST_DEV",
-    "-DURTC_BOOT_CONFIRM_LIMIT=3"
+    "-DURTC_BOOT_CONFIRM_LIMIT=0",
+    "-DURTC_BOOT_CONFIRM_OFF_SUITE"
    ]
   },
   {

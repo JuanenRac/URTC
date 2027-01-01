@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // A signed image can be installed whole and still not work: it hangs or faults soon after it starts, the watchdog resets the chip and the bootloader
-// starts it again, for ever. With URTC_BOOT_CONFIRM_LIMIT=N (default 0: off, nothing changes) the bootloader counts its jumps to the application in a
+// starts it again, for ever. With URTC_BOOT_CONFIRM_LIMIT=N (default 3; 0 turns it off) the bootloader counts its jumps to the application in a
 // backup register, and the application clears the count once it has run for URTC_BOOT_CONFIRM_AFTER_MS. After N jumps in a row with no confirmation the
 // bootloader does not jump again: it listens for an update. Starting an update clears the count. The old image is not brought back (there is one slot
 // to run from); what this gives is a board that can be updated again over CAN. The register keeps its value across a reset and loses it with the
@@ -17,7 +17,7 @@
 #include <stdint.h>
 
 #ifndef URTC_BOOT_CONFIRM_LIMIT
-#define URTC_BOOT_CONFIRM_LIMIT 0
+#define URTC_BOOT_CONFIRM_LIMIT 3
 #endif
 #ifndef URTC_BOOT_CONFIRM_AFTER_MS
 #define URTC_BOOT_CONFIRM_AFTER_MS 5000u

@@ -155,6 +155,26 @@ static void hysteresis(int *failures)
     TEST_ASSERT(current_temperature == 296 && heater_pin() == PIN_HIGH, "more than two degrees below: on again");
 }
 
+static void zero_set_point_is_off(int *failures)
+{
+    world(TOOL_SOLDERING_IRON);
+    target_temperature = 200;
+    solder_at(910);
+    TEST_ASSERT(heater_pin() == PIN_HIGH, "the iron heats below its set-point");
+    target_temperature = 0;
+    solder_at(18);
+    TEST_ASSERT(current_temperature <= 2 && heater_pin() == PIN_LOW, "a set-point of 0 turns the iron off with a reading of 2 C or less");
+
+    world(TOOL_3D_PRINTER);
+    target_temperature = 200;
+    hotend_at(1045);
+    TEST_ASSERT(heater_pin() == PIN_HIGH, "the hotend heats below its set-point");
+    target_temperature = 0;
+    current_temperature = 0;
+    hotend_at(1045);
+    TEST_ASSERT(heater_pin() == PIN_LOW, "a set-point of 0 turns the hotend off");
+}
+
 static void stuck_heater(int *failures)
 {
     world(TOOL_SOLDERING_IRON);
@@ -372,6 +392,7 @@ int main(void)
     failures += isolated(impossible_readings, "an impossible reading latches the error");
     failures += isolated(ceilings, "the ceilings on the set-point");
     failures += isolated(hysteresis, "the hysteresis of two degrees");
+    failures += isolated(zero_set_point_is_off, "a set-point of 0 is off");
     failures += isolated(stuck_heater, "a heater that is off but heating");
     failures += isolated(stuck_heater_noise, "a small rise with the heater off is only noise");
     failures += isolated(guard_no_rise, "the guard: heating without a rise");

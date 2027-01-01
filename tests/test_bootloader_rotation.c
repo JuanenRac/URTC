@@ -36,7 +36,7 @@ MAYBE_UNUSED static const BootRotationCase *rotation_case(const char *name)
     for (unsigned i = 0; i < BOOT_ROTATION_CASE_COUNT; i++)
         if (strcmp(BOOT_ROTATION_CASES[i].name, name) == 0) return &BOOT_ROTATION_CASES[i];
     printf("  MISSING rotation case %s\n", name);
-    return 0;
+    exit(1);
 }
 
 // The first `chunks` of the 15 frames of a command on 0x7EC: 0x80 | index, then 7 bytes (the last holds 2 and zeros).
@@ -341,7 +341,7 @@ static void send_board_command(const char *name, unsigned first_index)
     const BootCommandCase *c = 0;
     for (unsigned i = 0; i < BOOT_COMMAND_CASE_COUNT; i++)
         if (strcmp(BOOT_COMMAND_CASES[i].name, name) == 0) c = &BOOT_COMMAND_CASES[i];
-    if (!c) { printf("  MISSING command case %s\n", name); return; }
+    if (!c) { printf("  MISSING command case %s\n", name); exit(1); }
     fake_hal_reset_recording();
     for (unsigned i = 0; i < 12u; i++) {
         uint8_t f[8];

@@ -413,6 +413,7 @@ void HandleEndUpdate(uint8_t *data) {
             current_status = STATUS_ERROR;
             update_in_progress = 0;
             update_failed = 1;
+            update_progress_percent = 0xFF;
             return;
         }
     }
@@ -422,6 +423,7 @@ void HandleEndUpdate(uint8_t *data) {
         verify_fail_reason = VERIFY_FAIL_REASON_INCOMPLETE;
         update_in_progress = 0;
         update_failed = 1;
+        update_progress_percent = 0xFF;
         return;
     }
 
@@ -438,6 +440,7 @@ void HandleEndUpdate(uint8_t *data) {
         verify_fail_reason = VERIFY_FAIL_REASON_CRC32;
         update_in_progress = 0;
         update_failed = 1;
+        update_progress_percent = 0xFF;
         return;
     }
 
@@ -450,6 +453,7 @@ void HandleEndUpdate(uint8_t *data) {
         verify_fail_reason = VERIFY_FAIL_REASON_HMAC;
         update_in_progress = 0;
         update_failed = 1;
+        update_progress_percent = 0xFF;
         return;
     }
 
@@ -460,6 +464,7 @@ void HandleEndUpdate(uint8_t *data) {
         verify_fail_reason = VERIFY_FAIL_REASON_ROLLBACK;
         update_in_progress = 0;
         update_failed = 1;
+        update_progress_percent = 0xFF;
         return;
     }
 
@@ -479,6 +484,7 @@ void HandleEndUpdate(uint8_t *data) {
             verify_fail_reason = VERIFY_FAIL_REASON_ROLLBACK;
             update_in_progress = 0;
             update_failed = 1;
+            update_progress_percent = 0xFF;
             return;
         }
     }
@@ -495,6 +501,7 @@ void HandleEndUpdate(uint8_t *data) {
 }
 
 static void FailUpdate(uint8_t reason) {
+    update_progress_percent = 0xFF; // no update under way
     current_status = STATUS_VERIFY_FAIL;
     verify_fail_reason = reason;
     update_awaiting_confirm = 0;

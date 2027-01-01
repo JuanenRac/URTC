@@ -433,6 +433,7 @@ int main(void)
     fresh();
     { Upd u = good(1500, 0, urtc_minor_field_pack(2, 0)); u.bad_crc = 1; run_update(u); }
     TEST_ASSERT(verify_fail_reason == VERIFY_FAIL_REASON_CRC32 && main_slot_blank(), "wrong CRC32: reason 0x02, main slot blank");
+    TEST_ASSERT(update_progress_percent == 0xFF, "a failed verification leaves no progress behind");
 
     fresh();
     { Upd u = good(1500, 0, urtc_minor_field_pack(2, 0)); u.bad_hmac = 1; run_update(u); }

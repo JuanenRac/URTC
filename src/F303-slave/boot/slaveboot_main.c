@@ -344,6 +344,7 @@ int main(void) {
             } else {
                 update_in_progress = 0;
                 update_failed = 0;
+                update_progress_percent = 0xFF;
                 current_status = STATUS_LISTENING;
             }
         }
