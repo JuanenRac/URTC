@@ -54,8 +54,8 @@ PB4   -> ID2 (Bit 2 / Clean digital input)
 PF1   -> ID1 (Bit 1 / Clean digital input)
 PF0   -> ID0 (Bit 0 - Least significant / Clean digital input)
 PC13  -> ID4 (Bit 4 - Most significant / Clean digital input). Gives 32
-         possible tool IDs (only 0-11 are assigned to real tools today;
-         12-31 read as TOOL_INVALID and force every actuator to its safe
+         possible tool IDs (0-24 are assigned to tools;
+         25-31 read as TOOL_INVALID and force every actuator to its safe
          state). PC13 is otherwise
          unused on this design (no RTC/LSE crystal populated), and carries
          no special power-switch current limitation relevant to a simple

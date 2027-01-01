@@ -7,6 +7,10 @@
 // the fake HAL; the host suite supplies recorders for these two functions.
 #include "firmware_common.h"
 #include "firmware_multinode.h"
+#include "fw_all_safe.h"
+
+// The real one is in firmware_can_pastejetting.c (it tells the slave of the expansion board to stop its outputs, from the main loop); a suite that does not link it keeps this empty one.
+__attribute__((weak)) void PasteValve_RequestStop(void) {}
 
 // The safe state a SAFE_STOP (or a conflict) puts the tool in: heaters off, motion
 // stopped, outputs released. The same outputs the bootloader-entry command forces
@@ -23,11 +27,13 @@ void MultiNode_PlatformSafeState(void) {
     layer_fan_duty = 0;
     uv_curing_duty = 0;
     hotair_blower_duty = 0;
-    __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
+    // The pins first, then the timer, and only if this tool started it (fw_all_safe.h).
+    Outputs_CutPins();
+    if (htim1.Instance != NULL) {
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, Outputs_Tim1OffCompare());
+    }
     // TIM2 (the hotend heatsink fan) is left running on purpose, as the error path of the timer interrupt does: it keeps taking away the heat that is left.
-    HAL_GPIO_WritePin(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET);              // stepper tools: HIGH disables
-    HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET);    // PB9 LOW: brakes the drill, locks the laser
-    HAL_GPIO_WritePin(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET);            // heater off
+    PasteValve_RequestStop();
 }
 
 // A 32-bit identifier from the 96-bit unique device ID, so two boards on one address can be told apart.

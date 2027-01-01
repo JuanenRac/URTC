@@ -43,6 +43,8 @@
 // -----------------------------------------------------------------------
 #define I2C2_TIMEOUT_MS 50
 
+#define MLX_READ_BLOCK_WORDS 32u   // 64 bytes: about 6 ms at 100 kHz, well inside the time-out of one transfer
+
 static uint8_t I2C2_Write8(uint8_t addr, const uint8_t *data, uint16_t len) {
     return HAL_I2C_Master_Transmit(&hi2c2, addr << 1, (uint8_t*)data, len, I2C2_TIMEOUT_MS) == HAL_OK;
 }
@@ -51,40 +53,118 @@ static uint8_t I2C2_Read8(uint8_t addr, uint8_t *data, uint16_t len) {
     return HAL_I2C_Master_Receive(&hi2c2, addr << 1, data, len, I2C2_TIMEOUT_MS) == HAL_OK;
 }
 
+// `words` 16-bit words from `start`, high byte first. `address_step` is how far the address of the camera moves per word (the MLX90642 counts bytes).
+static uint8_t I2C2_ReadWords(uint8_t addr, uint16_t start, uint16_t words, uint16_t *data, uint16_t address_step) {
+#if URTC_SLAVE_MLX_SPLIT_READ
+    (void)address_step;
+    uint8_t addr_buf[2] = {(uint8_t)(start >> 8), (uint8_t)(start & 0xFF)};
+    if (!I2C2_Write8(addr, addr_buf, 2)) return 0;
+    uint8_t raw[2];
+    for (uint16_t i = 0; i < words; i++) {
+        if (!I2C2_Read8(addr, raw, 2)) return 0;
+        data[i] = ((uint16_t)raw[0] << 8) | raw[1];
+    }
+#else
+    uint8_t raw[MLX_READ_BLOCK_WORDS * 2u];
+    for (uint16_t done = 0; done < words; ) {
+        uint16_t now = (uint16_t)(words - done);
+        if (now > MLX_READ_BLOCK_WORDS) now = (uint16_t)MLX_READ_BLOCK_WORDS;
+        if (HAL_I2C_Mem_Read(&hi2c2, addr << 1, (uint16_t)(start + done * address_step), I2C_MEMADD_SIZE_16BIT, raw, (uint16_t)(now * 2u), I2C2_TIMEOUT_MS) != HAL_OK) return 0;
+        for (uint16_t i = 0; i < now; i++) data[done + i] = (uint16_t)(((uint16_t)raw[i * 2u] << 8) | raw[i * 2u + 1u]);
+        done = (uint16_t)(done + now);
+    }
+#endif
+    return 1;
+}
+
 // -----------------------------------------------------------------------
-// ADS1115 - unchanged; verified against Texas Instruments' own
-// datasheet, no dependency on either MLX9064x library below.
+// ADS1115 - verified against Texas Instruments' own datasheet, no
+// dependency on either MLX9064x library below. The link interrupt only notes
+// what is asked for (ADS1115_Configure, ADS1115_TriggerConversion); the main
+// loop (ADS1115_Service) talks to the converter and keeps the result, which
+// the interrupt serves from memory.
 // -----------------------------------------------------------------------
 #define ADS1115_REG_CONVERSION 0x00
 #define ADS1115_REG_CONFIG     0x01
 #define ADS1115_OS_START_SINGLE (1 << 15)
 
-static uint16_t ads1115_last_config = 0x8583;
+#define ADS1115_MODE_SINGLE_SHOT (1 << 8)
+
+static volatile uint16_t ads1115_last_config = 0x8583;
+static volatile uint8_t ads_configure_wanted, ads_trigger_wanted;
+static volatile uint8_t ads_status = ADS_STATUS_NONE;
+static volatile int16_t ads_result;
+static uint8_t ads_converting;        // main loop only
+static uint32_t ads_started_tick;     // main loop only
 
 void ADS1115_Configure(uint16_t config_reg) {
     ads1115_last_config = config_reg;
+    ads_status = ADS_STATUS_PENDING;
+    ads_configure_wanted = 1;
+}
+
+void ADS1115_TriggerConversion(void) {
+    ads_status = ADS_STATUS_PENDING;
+    ads_trigger_wanted = 1;
+}
+
+static uint8_t ADS1115_WriteConfig(uint16_t config_reg) {
     uint8_t buf[3];
     buf[0] = ADS1115_REG_CONFIG;
     buf[1] = (uint8_t)(config_reg >> 8);
     buf[2] = (uint8_t)(config_reg & 0xFF);
-    I2C2_Write8(ADS1115_I2C_ADDR, buf, 3);
+    return I2C2_Write8(ADS1115_I2C_ADDR, buf, 3);
 }
 
-void ADS1115_TriggerConversion(void) {
-    uint16_t start_cfg = ads1115_last_config | ADS1115_OS_START_SINGLE;
-    uint8_t buf[3];
-    buf[0] = ADS1115_REG_CONFIG;
-    buf[1] = (uint8_t)(start_cfg >> 8);
-    buf[2] = (uint8_t)(start_cfg & 0xFF);
-    I2C2_Write8(ADS1115_I2C_ADDR, buf, 3);
+// The longest a conversion takes at the data rate of the configuration (bits 7:5), with the 10 % tolerance of the converter.
+static uint32_t ADS1115_ConversionMs(uint16_t config_reg) {
+    static const uint8_t ms[8] = {140, 71, 37, 20, 11, 7, 5, 4};
+    return ms[(config_reg >> 5) & 7u];
+}
+
+// The state the link reads is only taken from this pass when nothing newer was asked for meanwhile.
+static void ADS1115_SetStatus(uint8_t status) {
+    if (!ads_configure_wanted && !ads_trigger_wanted) ads_status = status;
+}
+
+void ADS1115_Service(void) {
+    uint32_t now = HAL_GetTick();
+    if (ads_configure_wanted) {
+        ads_configure_wanted = 0;
+        uint16_t config_reg = ads1115_last_config;
+        ads_converting = 0;
+        if (!ADS1115_WriteConfig(config_reg)) {
+            ADS1115_SetStatus(ADS_STATUS_ERROR);
+        } else if (!(config_reg & ADS1115_MODE_SINGLE_SHOT) || (config_reg & ADS1115_OS_START_SINGLE)) {
+            ads_converting = 1;       // the configuration itself starts a conversion
+            ads_started_tick = now;
+        } else {
+            ADS1115_SetStatus(ADS_STATUS_NONE);
+        }
+    }
+    if (ads_trigger_wanted) {
+        ads_trigger_wanted = 0;
+        ads_converting = ADS1115_WriteConfig(ads1115_last_config | ADS1115_OS_START_SINGLE);
+        ads_started_tick = now;
+        ADS1115_SetStatus(ads_converting ? ADS_STATUS_PENDING : ADS_STATUS_ERROR);
+    }
+    if (ads_converting && (uint32_t)(now - ads_started_tick) >= ADS1115_ConversionMs(ads1115_last_config)) {
+        uint8_t ptr = ADS1115_REG_CONVERSION;
+        uint8_t raw[2];
+        uint8_t ok = I2C2_Write8(ADS1115_I2C_ADDR, &ptr, 1) && I2C2_Read8(ADS1115_I2C_ADDR, raw, 2);
+        ads_result = ok ? (int16_t)((raw[0] << 8) | raw[1]) : 0;
+        ADS1115_SetStatus(ok ? ADS_STATUS_VALID : ADS_STATUS_ERROR);
+        ads_converting = (uint8_t)(ok && !(ads1115_last_config & ADS1115_MODE_SINGLE_SHOT));   // continuous mode: read again after a conversion time
+        ads_started_tick = now;
+    }
 }
 
 int16_t ADS1115_ReadResult(void) {
-    uint8_t ptr = ADS1115_REG_CONVERSION;
-    if (!I2C2_Write8(ADS1115_I2C_ADDR, &ptr, 1)) return 0;
-    uint8_t raw[2];
-    if (!I2C2_Read8(ADS1115_I2C_ADDR, raw, 2)) return 0;
-    return (int16_t)((raw[0] << 8) | raw[1]);
+    return ads_result;
+}
+
+uint8_t ADS1115_Status(void) {
+    return ads_status;
 }
 
 // -----------------------------------------------------------------------
@@ -103,14 +183,7 @@ int MLX90640_I2CGeneralReset(void) {
 }
 
 int MLX90640_I2CRead(uint8_t slaveAddr, uint16_t startAddress, uint16_t nMemAddressRead, uint16_t *data) {
-    uint8_t addr_buf[2] = {(uint8_t)(startAddress >> 8), (uint8_t)(startAddress & 0xFF)};
-    if (!I2C2_Write8(slaveAddr, addr_buf, 2)) return -MLX90640_I2C_NACK_ERROR;
-    uint8_t raw[2];
-    for (uint16_t i = 0; i < nMemAddressRead; i++) {
-        if (!I2C2_Read8(slaveAddr, raw, 2)) return -MLX90640_I2C_NACK_ERROR;
-        data[i] = ((uint16_t)raw[0] << 8) | raw[1];
-    }
-    return MLX90640_NO_ERROR;
+    return I2C2_ReadWords(slaveAddr, startAddress, nMemAddressRead, data, 1) ? MLX90640_NO_ERROR : -MLX90640_I2C_NACK_ERROR;
 }
 
 int MLX90640_I2CWrite(uint8_t slaveAddr, uint16_t writeAddress, uint16_t data) {
@@ -242,14 +315,7 @@ int MLX90641_I2CGeneralReset(void) {
 }
 
 int MLX90641_I2CRead(uint8_t slaveAddr, uint16_t startAddress, uint16_t nMemAddressRead, uint16_t *data) {
-    uint8_t addr_buf[2] = {(uint8_t)(startAddress >> 8), (uint8_t)(startAddress & 0xFF)};
-    if (!I2C2_Write8(slaveAddr, addr_buf, 2)) return -1;
-    uint8_t raw[2];
-    for (uint16_t i = 0; i < nMemAddressRead; i++) {
-        if (!I2C2_Read8(slaveAddr, raw, 2)) return -1;
-        data[i] = ((uint16_t)raw[0] << 8) | raw[1];
-    }
-    return 0;
+    return I2C2_ReadWords(slaveAddr, startAddress, nMemAddressRead, data, 1) ? 0 : -1;
 }
 
 int MLX90641_I2CWrite(uint8_t slaveAddr, uint16_t writeAddress, uint16_t data) {
@@ -347,14 +413,7 @@ static void MLX90641_DoGetCalibratedChunk(uint8_t chunk_index, uint8_t out[32]) 
 // below) - only 3 truly platform-specific functions needed here.
 // -----------------------------------------------------------------------
 int MLX90642_I2CRead(uint8_t slaveAddr, uint16_t startAddress, uint16_t nMemAddressRead, uint16_t *rData) {
-    uint8_t addr_buf[2] = {(uint8_t)(startAddress >> 8), (uint8_t)(startAddress & 0xFF)};
-    if (!I2C2_Write8(slaveAddr, addr_buf, 2)) return -1;
-    uint8_t raw[2];
-    for (uint16_t i = 0; i < nMemAddressRead; i++) {
-        if (!I2C2_Read8(slaveAddr, raw, 2)) return -1;
-        rData[i] = ((uint16_t)raw[0] << 8) | raw[1];
-    }
-    return 0;
+    return I2C2_ReadWords(slaveAddr, startAddress, nMemAddressRead, rData, 2) ? 0 : -1;
 }
 
 int MLX90642_I2CWrite(uint8_t slaveAddr, const uint8_t *buffer, uint8_t bytesNum) {
@@ -374,7 +433,7 @@ void MLX90642_Wait_ms(uint16_t time_ms) {
 // -----------------------------------------------------------------------
 #define MLX90642_SLAVE_I2C_ADDR SA_90642_DEFAULT
 
-static uint8_t mlx90642_capture_status = MLX_CAPTURE_IDLE;
+static volatile uint8_t mlx90642_capture_status = MLX_CAPTURE_IDLE;
 static uint16_t mlx90642_aux[MLX90642_TOTAL_NUMBER_OF_AUX];
 static uint16_t mlx90642_rawpix[MLX90642_TOTAL_NUMBER_OF_PIXELS];
 static int16_t mlx90642_pixval[MLX90642_TOTAL_NUMBER_OF_PIXELS + 1];
@@ -505,22 +564,22 @@ void MLX_RequestInit(void) {
 }
 
 void MLX_TriggerCapture(void) {
-    if (mlx_sensor_variant == MLX_VARIANT_90640 || mlx_sensor_variant == MLX_VARIANT_90641) {
+    if (mlx_sensor_variant == MLX_VARIANT_90640 || mlx_sensor_variant == MLX_VARIANT_90641 || mlx_sensor_variant == MLX_VARIANT_90642) {
         // This runs in the I2C1 slave ISR (HAL_I2C_SlaveRxCpltCallback in
         // slave_i2c_link.c). A full capture is a sequence of blocking I2C2
         // master transactions that can take over 500 ms, which would leave
         // I2C1 deaf to the main board and starve the ~0.8 s watchdog (its
         // refresh is only reached from the main loop). So BUSY is set at once
-        // and the real work is flagged for MLX_ServiceCapture, the same
-        // start-then-poll shape the MLX90642 functions below use.
+        // and the real work is flagged for MLX_ServiceCapture, for the three
+        // cameras: even the short transfers of the MLX90642 are blocking.
         if (mlx_sensor_variant == MLX_VARIANT_90640) {
             mlx90640_capture_status = MLX_CAPTURE_BUSY;
-        } else {
+        } else if (mlx_sensor_variant == MLX_VARIANT_90641) {
             mlx90641_capture_status = MLX_CAPTURE_BUSY;
+        } else {
+            mlx90642_capture_status = MLX_CAPTURE_BUSY;
         }
         mlx_capture_requested = 1;
-    } else if (mlx_sensor_variant == MLX_VARIANT_90642) {
-        MLX90642_DoTriggerCapture();
     }
     // MLX_VARIANT_NONE: no sensor configured - deliberately does
     // nothing, status stays MLX_CAPTURE_IDLE rather than silently
@@ -554,8 +613,15 @@ void MLX_ServiceCapture(void) {
         else if (result == MLX_CAPTURE_STEP_ERROR) *status = MLX_CAPTURE_ERROR;
         return;
     }
-    if (!mlx_capture_requested) return;
+    if (!mlx_capture_requested) {
+        if (mlx_sensor_variant == MLX_VARIANT_90642 && mlx90642_capture_status == MLX_CAPTURE_BUSY) MLX90642_DoGetCaptureStatus();   // one poll per pass
+        return;
+    }
     mlx_capture_requested = 0;
+    if (mlx_sensor_variant == MLX_VARIANT_90642) {
+        MLX90642_DoTriggerCapture();
+        return;
+    }
     if (mlx_sensor_variant != MLX_VARIANT_90640 && mlx_sensor_variant != MLX_VARIANT_90641) return;
     mlx_capture_variant = mlx_sensor_variant;
     const MlxCaptureOps *ops = (mlx_capture_variant == MLX_VARIANT_90640) ? &mlx90640_capture_ops : &mlx90641_capture_ops;
@@ -567,7 +633,7 @@ void MLX_ServiceCapture(void) {
 uint8_t MLX_GetCaptureStatus(void) {
     if (mlx_sensor_variant == MLX_VARIANT_90640) return mlx90640_capture_status;
     if (mlx_sensor_variant == MLX_VARIANT_90641) return mlx90641_capture_status;
-    if (mlx_sensor_variant == MLX_VARIANT_90642) return MLX90642_DoGetCaptureStatus();
+    if (mlx_sensor_variant == MLX_VARIANT_90642) return mlx90642_capture_status;   // the link interrupt reads memory only
     return MLX_CAPTURE_ERROR; // MLX_VARIANT_NONE - answered explicitly
                               // rather than silently, so a host polling
                               // this can tell "no sensor configured"

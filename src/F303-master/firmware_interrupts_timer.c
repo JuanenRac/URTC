@@ -5,6 +5,7 @@
 // =============================================================================
 #include "firmware_common.h"
 #include "firmware_interrupts_timer.h"
+#include "fw_all_safe.h"
 
 // Advances the millisecond tick HAL_GetTick() reads. Without this handler
 // calling HAL_IncTick(), HAL_GetTick() would always return 0 and every
@@ -55,7 +56,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
         // Guarded: htim1/htim2 are only initialized for certain tools (see
         // main()) - their .Instance is NULL otherwise.
         if (htim1.Instance != NULL) {
-            __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0); // drill/laser/layer-fan PWM
+            __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, Outputs_Tim1OffCompare()); // drill/laser/layer-fan PWM; a hot nozzle keeps its air
         }
         // The hotend fan is a cooling fan, not an actuator that can cause
         // harm by continuing to run - left running (htim2 intentionally not

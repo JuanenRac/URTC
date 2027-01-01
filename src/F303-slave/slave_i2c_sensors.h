@@ -14,10 +14,13 @@
 
 void Sensors_Init(void);
 
-// ADS1115 (doc tool #7, Functional Testing Head)
+// ADS1115 (doc tool #7, Functional Testing Head). The first two only note the request and are safe from the I2C1 ISR; ADS1115_Service, called once per
+// main-loop iteration, talks to the converter. The last two return what the main loop has stored (ADS_STATUS_* in slave_common.h).
 void ADS1115_Configure(uint16_t config_reg);
 void ADS1115_TriggerConversion(void);
+void ADS1115_Service(void);
 int16_t ADS1115_ReadResult(void);
+uint8_t ADS1115_Status(void);
 
 // MLX9064x (doc tool #13, PCB Advanced Inspection) - generic dispatch on
 // mlx_sensor_variant (slave_common.h), so slave_i2c_link.c never needs to

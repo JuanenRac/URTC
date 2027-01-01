@@ -268,8 +268,20 @@ static HAL_StatusTypeDef hal_receive(uint16_t addr8, uint8_t *data, uint16_t len
     return HAL_OK;
 }
 
+static HAL_StatusTypeDef hal_mem_read(uint16_t addr8, uint16_t mem, uint8_t *data, uint16_t len)
+{
+    FakeI2cDevice *d = find_device(addr8);
+    fake_i2c_bus.starts++;
+    if (!d) { fake_i2c_bus.ack_nacks++; memset(data, 0, len); return HAL_ERROR; }
+    d->mptr = mem;
+    d->half = 0;
+    for (uint16_t i = 0; i < len; i++) data[i] = device_read(d);
+    return HAL_OK;
+}
+
 void fake_i2c_bus_hal_install(void)
 {
+    fake_i2c_mem_read_hook = hal_mem_read;
     fake_i2c_tx_hook = hal_transmit;
     fake_i2c_rx_hook = hal_receive;
 }

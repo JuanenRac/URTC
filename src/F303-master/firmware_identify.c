@@ -5,6 +5,7 @@
 // =============================================================================
 #include "firmware_common.h"
 #include "firmware_identify.h"
+#include "firmware_persistence.h"
 
 // =============================================================================
 // 8. AUTOMATIC MUTANT IDENTIFICATION (TOOL ECOSYSTEM HARDWARE READOUT)
@@ -79,6 +80,10 @@ void Identify_PhysicalTool(void) {
             && fram_check.struct_version == SAVEDSTATE_VERSION
             && SavedState_Checksum(&fram_check) == fram_check.checksum) {
             selection = fram_check.free_tool_selection;
+        } else {
+            // The saved state is not usable (blank, damaged, or written by a firmware with another layout): the hardware configuration has its
+            // own record, which survives an update, and SavedState_Load() takes the selection from it in the same case.
+            HardwareConfig_ReadFreeTool(&selection);
         }
         if (selection >= 1 && selection <= 25) {
             active_tool = (ToolMode_t)(selection - 1);

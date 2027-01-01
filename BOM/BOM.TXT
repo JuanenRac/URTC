@@ -21,20 +21,20 @@ U2          1          AP2112K-3.3TRG1     SOT23-5         Linear 3.3V logic reg
 U3          1          AP2112K-3.3TRG1     SOT23-5         Second, identical LDO - dedicated +3V3B rail for
                                                             the OLED only (CONN_OLED2), isolated from digital noise
                                                             on the main +3V3 rail
-L1          1          SRP4020TA-1R5M      SMD (IND)       1.5uH shielded inductor, buck converter
+L1          1          SRP4020TA-100M      SMD (IND)       10uH shielded inductor, buck converter
 D1          1          B240A-13-F          SMA (DO-214)    Schottky diode 2A/40V - buck flyback
 C1,C15,C16  3          10uF/50V            C1206           24V input filter capacitors
 C2,C21      2          22uF/10V            C0805           +5V output filter capacitors
-C3,C22,C25  3          4.7uF/6.3V          C0603           +3V3/+3V3B clean output capacitors
+C3,C22      2          4.7uF/6.3V          C0603           +3V3/+3V3B clean output capacitors
 C4          1          10nF                C0402           Buck soft-start capacitor
 CBOOT       1          100nF               C0402           Buck bootstrap capacitor (BOOT/SW pins)
 C20         1          100uF/35V           SANYO-OSCON C6  Electrolytic bulk capacitor, 24V input
 C17         1          4.7uF/50V           C1206           TMC2209 5VOUT stabilization capacitor
-C23,C24     2          10uF/6.3V           C0603           +3V3B local filtering
+C23,C24,C25 3          10uF/6.3V           C0603           +3V3B local filtering
 C26,C27     2          2.2uF/6.3V          C0603           OLED charge-pump capacitors (C1P/C1N/C2P/C2N)
-R1          1          100K                R0402           +5V feedback divider, high side
+R1          1          100K                R0402           Buck EN pull-up to 24V
 R2          1          19K1                R0402           +5V feedback divider, low side
-R3          1          100K                R0402           Buck EN pull-up to 24V
+R3          1          100K                R0402           +5V feedback divider, high side
 R4          1          91K                 R0402           Buck oscillator frequency-set resistor
 R46         1          330R                R0402           +3V3B power-present LED series resistor
 R35         1          330R                R0402           +3V3 power-present LED series resistor

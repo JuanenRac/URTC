@@ -229,11 +229,40 @@ static void test_multinode_platform(int *failures)
     target_temperature = 300;
     laser_power_setpoint = 200;
     steps_remaining = 99;
+    htim1.Instance = TIM3;
     MultiNode_PlatformSafeState();
     TEST_ASSERT(target_temperature == 0 && laser_power_setpoint == 0 && steps_remaining == 0, "the safe state clears the heater target, the laser power and the motion");
+    TEST_ASSERT(wrote(EXP_TMC_EN_PORT, EXP_TMC_EN_PIN, GPIO_PIN_SET), "the safe state disables the driver of the expansion connector (a running crimper stops)");
     TEST_ASSERT(fake_tim_compare[0] == 0, "both PWM outputs are at zero");
     TEST_ASSERT(wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET) && wrote(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET) && wrote(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET), "the driver is disabled and the drill brake and the iron heater lines are low");
     TEST_ASSERT(!wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_RESET), "the safe state never enables the stepper driver");
+
+    // a tool that never started timer 1 (a gripper, a dispenser): the timer is not touched and the pins are cut all the same
+    world();
+    htim1.Instance = 0;
+    MultiNode_PlatformSafeState();
+    TEST_ASSERT(fake_tim_compare[0] == 0xFFFFFFFFu, "the safe state does not write through a timer that was never started");
+    TEST_ASSERT(wrote(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET) && wrote(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET), "and still cuts the outputs");
+
+    // a hot air nozzle keeps its air while it is hot, in a stop and in the error path of the step timer
+    world();
+    htim1.Instance = TIM3;
+    active_tool = TOOL_HOTAIR_REWORK;
+    current_temperature = 300;
+    MultiNode_PlatformSafeState();
+    TEST_ASSERT(fake_tim_compare[0] == (128u * 3199u) / 255u && target_temperature == 0, "a stop cuts the heat of a hot nozzle and leaves the blower running");
+    {
+        TIM_HandleTypeDef step_timer;
+        step_timer.Instance = TIM3;
+        system_error_flag = 1;
+        fake_tim_compare[0] = 0;
+        HAL_TIM_PeriodElapsedCallback(&step_timer);
+        TEST_ASSERT(fake_tim_compare[0] == (128u * 3199u) / 255u, "the error path keeps the air of a hot nozzle too");
+        current_temperature = 40;
+        HAL_TIM_PeriodElapsedCallback(&step_timer);
+        TEST_ASSERT(fake_tim_compare[0] == 0, "and stops the blower once the nozzle is cool");
+        system_error_flag = 0;
+    }
 
     world();
     active_tool = TOOL_LASER_ENGRAVER;

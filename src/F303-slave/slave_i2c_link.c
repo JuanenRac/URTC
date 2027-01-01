@@ -127,6 +127,10 @@ void HAL_I2C_AddrCallback(I2C_HandleTypeDef *hi2c, uint8_t TransferDirection, ui
                 tx_buffer[0] = mlx_sensor_variant;
                 len = 1;
                 break;
+            case REG_ADS_STATUS:
+                tx_buffer[0] = ADS1115_Status();
+                len = 1;
+                break;
             case REG_ADS_READ: {
                 int16_t result = ADS1115_ReadResult();
                 tx_buffer[0] = (uint8_t)(((uint16_t)result) >> 8);

@@ -49,6 +49,14 @@ static void HardwareConfig_Load(uint8_t apply) {
     }
 }
 
+uint8_t HardwareConfig_ReadFreeTool(uint8_t *selection) {
+    HardwareConfig_t h;
+    if (!FRAM_ReadBytes(HWCONFIG_FRAM_ADDR, (uint8_t *)&h, sizeof h)) return 0;
+    if (h.magic != HWCONFIG_MAGIC || h.version != HWCONFIG_VERSION || h.checksum != Crc8Smbus((const uint8_t *)&h, sizeof h - 1)) return 0;
+    *selection = h.free_tool_selection;
+    return 1;
+}
+
 static void HardwareConfig_MaybeSave(void) {
     if (last_saved_state.magic == 0xFFFFFFFFUL) {
         memset(&last_saved_hw, 0xFF, sizeof last_saved_hw);   // the saved state was erased (0x192): the record goes with it and is written again with the current values

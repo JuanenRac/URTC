@@ -8,5 +8,8 @@
 #define FIRMWARE_CAN_PASTEJETTING_H
 
 void Handle_CAN_PasteJetting(void);
+void PasteValve_StopNow(void);      // tells the slave to stop its outputs, now (does nothing without an advanced expansion board)
+void PasteValve_RequestStop(void);  // the same, from the next pass of the main loop
+void PasteValve_Service(void);
 
 #endif // FIRMWARE_CAN_PASTEJETTING_H

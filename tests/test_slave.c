@@ -66,6 +66,29 @@ static void world(void)
 }
 
 // ---- the PWM -------------------------------------------------------------------------------------------------------------------------------
+#if URTC_SLAVE_I2C2_PRESET == 1
+// With the sensor bus on PA9/PA10, channels 1 and 2 (the same pins) are not outputs: nothing may take the pins back from the bus.
+static void test_pwm(int *failures)
+{
+    world();
+    PWM_Init();
+    int outputs = 0, on_bus_pins = 0;
+    for (int i = 0; i < fake_gpio_init_count; i++) {
+        if (fake_gpio_inits[i].port != GPIOA) continue;
+        if (fake_gpio_inits[i].init.Pin == (GPIO_PIN_8 | GPIO_PIN_11)) outputs++;
+        if (fake_gpio_inits[i].init.Pin & (GPIO_PIN_9 | GPIO_PIN_10)) on_bus_pins++;
+    }
+    TEST_ASSERT(outputs == 1 && on_bus_pins == 0, "only PA8 and PA11 are configured as outputs: PA9 and PA10 stay with the sensor bus");
+    PWM_Configure(1, 4000);
+    TEST_ASSERT(htim1.Init.Period == 999, "a channel that is not an output does not change the period");
+    PWM_Pulse(1, 50, 20);
+    PWM_Pulse(2, 50, 20);
+    TEST_ASSERT(fake_tim_pwm_starts == 0, "and is never started");
+    PWM_Pulse(0, 50, 20);
+    PWM_Pulse(3, 25, 20);
+    TEST_ASSERT(fake_tim_pwm_starts == 2 && fake_tim_compare[0] == 500 && fake_tim_compare[3] == 250, "the other two work");
+}
+#else
 static void test_pwm(int *failures)
 {
     world();
@@ -106,10 +129,23 @@ static void test_pwm(int *failures)
     PWM_Pulse(2, 50, 20);
     fake_tick += 300; PWM_Tick();
     TEST_ASSERT(fake_tim_pwm_stops == 2 && fake_tim_pwm_last_channel == TIM_CHANNEL_3, "a pulse of 20 ms ends at the first pass after its 20 ms, even if that pass came 300 ms later");
-    // a continuous request has no end of its own
+    // a continuous request lasts only while it is repeated: other traffic on the link does not hold it
     PWM_Pulse(0, 50, 0);
-    fake_tick += 100000; PWM_Tick();
-    TEST_ASSERT(fake_tim_pwm_stops == 2, "a continuous pulse (0 ms) is never ended by the tick");
+    fake_tick += 999; PWM_Tick();
+    TEST_ASSERT(fake_tim_pwm_stops == 2, "a continuous pulse is on at 999 ms");
+    PWM_Pulse(0, 50, 0);
+    fake_tick += 999; PWM_Tick();
+    TEST_ASSERT(fake_tim_pwm_stops == 2, "a repeated command holds it");
+    fake_tick += 1; PWM_Tick();
+    TEST_ASSERT(fake_tim_pwm_stops == 3 && fake_tim_pwm_last_channel == TIM_CHANNEL_1, "and it ends 1000 ms after the last command of its own channel");
+    fake_tick += 5000; PWM_Tick();
+    TEST_ASSERT(fake_tim_pwm_stops == 3, "once");
+    // a running output keeps its duty when its period changes
+    PWM_Configure(0, 100);
+    PWM_Pulse(0, 50, 0);
+    TEST_ASSERT(fake_tim_compare[0] == 5000, "50 percent at 100 Hz");
+    PWM_Configure(0, 1000);
+    TEST_ASSERT(htim1.Init.Period == 999 && fake_tim_compare[0] == 500, "and still 50 percent at 1 kHz");
     PWM_Stop(0);
     fake_tim_pwm_stops = 1;
     // the longest timed pulse, across the wrap of the 32-bit counter
@@ -145,6 +181,7 @@ static void test_pwm(int *failures)
     PWM_Configure(0, 4000);
     TEST_ASSERT(htim1.Init.Period == 249, "and once all are stopped any channel may");
 }
+#endif
 
 // ---- the I2C link the master talks to -----------------------------------------------------------------------------------------------------
 // The model of the HAL for a STOP before the requested count: the bytes are stored (the pointer advances), XferCount is cleared, the error callback gets an
@@ -226,14 +263,15 @@ static void test_link(int *failures)
     HAL_I2C_AddrCallback(&hi2c1, I2C_DIRECTION_RECEIVE, 0x84);
     TEST_ASSERT(fake_i2c_slave_tx_len == 32, "the calibrated chunk is 32 bytes as well");
 
-    uint8_t pwm_pulse[4] = {REG_PWM_PULSE, 1, 25, 7};
+    const uint8_t used = URTC_SLAVE_I2C2_PRESET == 1 ? 3 : 1;   // channel 1 is a pin of the sensor bus with the preset
+    uint8_t pwm_pulse[4] = {REG_PWM_PULSE, used, 25, 7};
     master_writes(pwm_pulse, 4);
-    TEST_ASSERT(fake_tim_compare[1] == 250 && fake_tim_pwm_starts >= 1, "a four-byte write of the pulse register starts a pulse");
+    TEST_ASSERT(fake_tim_compare[used] == 250 && fake_tim_pwm_starts >= 1, "a four-byte write of the pulse register starts a pulse");
     pwm_pulse[0] = REG_PWM_CONFIGURE; pwm_pulse[1] = 0; pwm_pulse[2] = 0x07; pwm_pulse[3] = 0xD0;     // channel 0, 2000 Hz
     master_writes(pwm_pulse, 4);
     TEST_ASSERT(htim1.Init.Period == 999, "a frequency is not changed while another channel is running a pulse");
     int stops = fake_tim_pwm_stops;
-    uint8_t pwm_stop[2] = {REG_PWM_STOP, 1};
+    uint8_t pwm_stop[2] = {REG_PWM_STOP, used};
     master_writes(pwm_stop, 2);
     TEST_ASSERT(fake_tim_pwm_stops == stops + 1, "a two-byte write of the stop register stops the channel");
     master_writes(pwm_pulse, 4);
@@ -249,14 +287,24 @@ static void test_link(int *failures)
     // the converter
     ads = fake_i2c_bus_add(ADS1115_I2C_ADDR, FAKE_I2C_WORD16);
     uint8_t ads_cfg[3] = {REG_ADS_CONFIGURE, 0x04, 0x83};
+    fake_i2c_bus_clear_counters();
     master_writes(ads_cfg, 3);
-    TEST_ASSERT(ads->words[1] == 0x0483, "the configure register of the link writes the converter configuration");
     master_write_reg(REG_ADS_TRIGGER);
-    TEST_ASSERT(ads->words[1] == (0x0483 | 0x8000), "a one-byte write of the trigger register starts a conversion");
     ads->words[0] = 0xFFF6;
+    master_write_reg(REG_ADS_STATUS);
+    HAL_I2C_AddrCallback(&hi2c1, I2C_DIRECTION_RECEIVE, 0x84);
+    TEST_ASSERT(fake_i2c_bus.starts == 0 && fake_i2c_slave_tx[0] == ADS_STATUS_PENDING, "the link interrupt does not touch the sensor bus: the conversion is pending");
+    ADS1115_Service();
+    TEST_ASSERT(ads->words[1] == (0x0483 | 0x8000), "the main loop writes the configuration and starts the conversion");
+    fake_tick += 20;
+    ADS1115_Service();
+    master_write_reg(REG_ADS_STATUS);
+    HAL_I2C_AddrCallback(&hi2c1, I2C_DIRECTION_RECEIVE, 0x84);
+    TEST_ASSERT(fake_i2c_slave_tx_len == 1 && fake_i2c_slave_tx[0] == ADS_STATUS_VALID, "the status register says when the result is there");
+    fake_i2c_bus_clear_counters();
     master_write_reg(REG_ADS_READ);
     HAL_I2C_AddrCallback(&hi2c1, I2C_DIRECTION_RECEIVE, 0x84);
-    TEST_ASSERT(fake_i2c_slave_tx_len == 2 && fake_i2c_slave_tx[0] == 0xFF && fake_i2c_slave_tx[1] == 0xF6, "reading the result gives the 16-bit value, high byte first");
+    TEST_ASSERT(fake_i2c_slave_tx_len == 2 && fake_i2c_slave_tx[0] == 0xFF && fake_i2c_slave_tx[1] == 0xF6 && fake_i2c_bus.starts == 0, "reading the result gives the stored 16-bit value, high byte first");
 
     // the bootloader entry
     int resets = fake_reset_count;
@@ -344,6 +392,7 @@ static void test_link_reassembly(int *failures)
     const uint8_t ads_cfg[3] = {REG_ADS_CONFIGURE, 0x04, 0x83};
     starts = fake_tim_pwm_starts;
     master_writes(ads_cfg, 3);
+    ADS1115_Service();
     TEST_ASSERT(ads->words[1] == 0x0483 && fake_tim_pwm_starts == starts, "the next whole write runs and the old half command left nothing behind");
 
     // the bootloader entry is never executed from an incomplete payload
@@ -369,16 +418,33 @@ static void test_converter(int *failures)
 {
     world();
     ads = fake_i2c_bus_add(ADS1115_I2C_ADDR, FAKE_I2C_WORD16);
-    ADS1115_Configure(0x0483);
-    TEST_ASSERT(ads->words[1] == 0x0483 && fake_i2c_bus.seen[0] == 0x01 && fake_i2c_bus.seen[1] == 0x04 && fake_i2c_bus.seen[2] == 0x83, "the configuration is the register number and two bytes");
+    // 0x0583: single shot (bit 8), 128 conversions per second
+    ADS1115_Configure(0x0583);
+    TEST_ASSERT(fake_i2c_bus.starts == 0 && ADS1115_Status() == ADS_STATUS_PENDING, "the request is only noted: the caller is the link interrupt");
+    ADS1115_Service();
+    TEST_ASSERT(ads->words[1] == 0x0583 && fake_i2c_bus.seen[0] == 0x01 && fake_i2c_bus.seen[1] == 0x05 && fake_i2c_bus.seen[2] == 0x83, "the configuration is the register number and two bytes, written from the main loop");
+    TEST_ASSERT(ADS1115_Status() == ADS_STATUS_NONE, "and nothing has been converted with it");
     ADS1115_TriggerConversion();
-    TEST_ASSERT(ads->words[1] == 0x8483, "the trigger adds the start bit to the last configuration");
+    ADS1115_Service();
+    TEST_ASSERT(ads->words[1] == 0x8583 && ADS1115_Status() == ADS_STATUS_PENDING, "the trigger adds the start bit to the last configuration");
     ads->words[0] = 0x8000;
-    TEST_ASSERT(ADS1115_ReadResult() == -32768, "the result is signed");
+    fake_tick += 5; ADS1115_Service();
+    TEST_ASSERT(ADS1115_Status() == ADS_STATUS_PENDING, "not read before the conversion time of the data rate");
+    fake_tick += 20; ADS1115_Service();
+    TEST_ASSERT(ADS1115_Status() == ADS_STATUS_VALID && ADS1115_ReadResult() == -32768, "then the result is stored, signed");
     ads->words[0] = 0x0123;
+    ADS1115_TriggerConversion(); ADS1115_Service(); fake_tick += 20; ADS1115_Service();
     TEST_ASSERT(ADS1115_ReadResult() == 0x0123, "a positive result");
-    world();
-    TEST_ASSERT(ADS1115_ReadResult() == 0, "with no converter the result is zero");
+    ads->present = 0;
+    ADS1115_TriggerConversion(); ADS1115_Service();
+    TEST_ASSERT(ADS1115_Status() == ADS_STATUS_ERROR, "a converter that does not answer is an error, not a result");
+    ads->present = 1;
+    ADS1115_Configure(0x0483);          // continuous mode
+    ADS1115_Service(); fake_tick += 20; ADS1115_Service();
+    TEST_ASSERT(ADS1115_Status() == ADS_STATUS_VALID, "in continuous mode the configuration starts the readings");
+    ads->words[0] = 0x0200; fake_tick += 20; ADS1115_Service();
+    TEST_ASSERT(ADS1115_ReadResult() == 0x0200, "and they are refreshed");
+    ADS1115_Configure(0x0583); ADS1115_Service();
 }
 
 static void test_transport_codes(int *failures)
@@ -391,7 +457,12 @@ static void test_transport_codes(int *failures)
 
     mlx = fake_i2c_bus_add(0x33, FAKE_I2C_MLX);
     mlx->words16[0x2400] = 0x1234; mlx->words16[0x2401] = 0x5678;
-    TEST_ASSERT(MLX90640_I2CRead(0x33, 0x2400, 2, data) == 0 && data[0] == 0x1234 && data[1] == 0x5678, "a read of two words, one transfer per word, high byte first");
+    fake_i2c_bus_clear_counters();
+    TEST_ASSERT(MLX90640_I2CRead(0x33, 0x2400, 2, data) == 0 && data[0] == 0x1234 && data[1] == 0x5678, "a read of two words, high byte first");
+    TEST_ASSERT(fake_i2c_bus.starts == (URTC_SLAVE_MLX_SPLIT_READ ? 3 : 1), "read as one block from the address (the old way: the address, then one transfer per word)");
+    for (int i = 0; i < 70; i++) mlx->words16[0x0400 + i] = (uint16_t)(0x100 + i);
+    uint16_t block[70];
+    TEST_ASSERT(MLX90640_I2CRead(0x33, 0x0400, 70, block) == 0 && block[0] == 0x100 && block[31] == 0x11F && block[32] == 0x120 && block[69] == 0x145, "a long read is several blocks with no word lost or repeated");
     TEST_ASSERT(MLX90640_I2CWrite(0x33, 0x8100, 0xBEEF) == 0 && mlx->words16[0x8100] == 0xBEEF, "a write puts the word at its address");
     MLX90640_I2CInit(); MLX90640_I2CFreqSet(400); MLX90641_I2CInit(); MLX90641_I2CFreqSet(400);
     TEST_ASSERT(MLX90641_I2CRead(0x33, 0x2400, 2, data) == 0 && data[1] == 0x5678 && MLX90641_I2CWrite(0x33, 0x8200, 0x0102) == 0, "the MLX90641 transport reads and writes the same way");
@@ -582,9 +653,13 @@ static void test_camera_642(int *failures)
         mlx->words16[MLX90642_TO_DATA_ADDRESS + 2 * i] = (uint16_t)(int16_t)(i - 50);
     }
     TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_IDLE, "idle before the first capture");
+    mlx->last_cmd = 0;
     MLX_TriggerCapture();
-    TEST_ASSERT(mlx->last_cmd == MLX90642_START_SYNC_MEAS_CMD, "the trigger starts a synchronised measurement at once (this camera is fast)");
-    TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_READY, "and the first status read after it finds the frame ready");
+    TEST_ASSERT(mlx->last_cmd == 0 && MLX_GetCaptureStatus() == MLX_CAPTURE_BUSY, "the trigger and the status read of the link interrupt do not touch the camera bus");
+    MLX_ServiceCapture();
+    TEST_ASSERT(mlx->last_cmd == MLX90642_START_SYNC_MEAS_CMD, "the main loop starts a synchronised measurement");
+    MLX_ServiceCapture();
+    TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_READY, "and reads the frame when the camera has it");
     MLX_GetRawChunk(0, chunk);
     TEST_ASSERT(chunk[0] == 0x40 && chunk[1] == 0x00, "raw chunk 0");
     MLX_GetCalibratedChunk(0, chunk);
@@ -595,15 +670,18 @@ static void test_camera_642(int *failures)
     for (int i = 0; i < 32; i++) if (chunk[i]) zeros = 0;
     TEST_ASSERT(zeros, "chunks beyond the last are zeros");
     mlx->words16[MLX90642_TO_DATA_ADDRESS] = 30000;
-    MLX_TriggerCapture(); MLX_GetCaptureStatus();
+    MLX_TriggerCapture(); settle_capture();
     MLX_GetCalibratedChunk(0, chunk);
     TEST_ASSERT((int16_t)((chunk[0] << 8) | chunk[1]) == 32767, "a value beyond the range is clamped");
     mlx->ignore_sync = 1;
     MLX_TriggerCapture();
+    settle_capture();
     TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_BUSY, "a camera that has not finished leaves the capture busy");
     mlx->present = 0;
+    MLX_ServiceCapture();
     TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_ERROR, "one that disappears is an error");
     MLX_TriggerCapture();
+    settle_capture();
     TEST_ASSERT(MLX_GetCaptureStatus() == MLX_CAPTURE_ERROR, "a trigger to a missing camera is an error");
     mlx_sensor_variant = 0x55;
     Sensors_Init();

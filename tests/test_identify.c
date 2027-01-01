@@ -76,6 +76,23 @@ static void store_selection(uint8_t selection, int damage)
     memcpy(&fake_fram[SAVEDSTATE_FRAM_ADDR], &state, sizeof state);
 }
 
+static void store_hardware_record(uint8_t selection, int damage)
+{
+    HardwareConfig_t record;
+    memset(&record, 0, sizeof record);
+    record.magic = HWCONFIG_MAGIC;
+    record.version = HWCONFIG_VERSION;
+    record.free_tool_selection = selection;
+    const uint8_t *bytes = (const uint8_t *)&record;
+    uint8_t crc = 0;
+    for (size_t i = 0; i < sizeof record - 1; i++) {
+        crc ^= bytes[i];
+        for (int bit = 0; bit < 8; bit++) crc = (uint8_t)((crc & 0x80) ? (crc << 1) ^ 0x07 : crc << 1);
+    }
+    record.checksum = (uint8_t)(damage ? crc ^ 0x5A : crc);
+    memcpy(&fake_fram[HWCONFIG_FRAM_ADDR], &record, sizeof record);
+}
+
 int main(void)
 {
     int fails = 0;
@@ -134,6 +151,24 @@ int main(void)
     set_id_pins(31);
     Identify_PhysicalTool();
     TEST_ASSERT(active_tool == TOOL_INVALID && system_error_flag == 1, "a blank F-RAM is the inert state");
+    // the first start after an update that changed the layout of the saved state: the tool is still there
+    world();
+    store_selection(5, 3);
+    store_hardware_record(10, 0);
+    set_id_pins(31);
+    Identify_PhysicalTool();
+    TEST_ASSERT(active_tool == (ToolMode_t)9 && system_error_flag == 0, "a saved state of another layout: the selection comes from the hardware configuration record");
+    world();
+    store_selection(5, 0);
+    store_hardware_record(10, 0);
+    set_id_pins(31);
+    Identify_PhysicalTool();
+    TEST_ASSERT(active_tool == (ToolMode_t)4, "a usable saved state still decides");
+    world();
+    store_hardware_record(10, 1);
+    set_id_pins(31);
+    Identify_PhysicalTool();
+    TEST_ASSERT(active_tool == TOOL_INVALID && system_error_flag == 1 && safe_outputs(), "a damaged hardware record is not trusted either");
     world();
     store_selection(5, 0);
     fake_fram_fail_reads = 1;

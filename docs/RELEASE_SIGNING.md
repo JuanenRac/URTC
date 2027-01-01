@@ -96,8 +96,8 @@ The workflow `.github/workflows/release.yml` only **verifies and publishes** wha
 **1. On your machine (nothing leaves it yet).**
 
 1. Create the bootloader keys once, outside every repository, and keep an offline copy
-   (`docs/FIRMWARE_SIGNING.TXT`, section 3): `~/.urtc-keys/signing_keys.txt` with `master=` and
-   `slave=` lines of 64 hexadecimal digits, readable by you only. They are different from the
+   (`docs/FIRMWARE_SIGNING.TXT`, section 3): `~/.urtc-keys/signing_keys.txt` with a
+   `master=` line of 64 hexadecimal digits, readable by you only. They are different from the
    Ed25519 key of the releases (`~/.urtc-keys/urtc_release_ed25519.pem`).
 2. Raise the versions with `python bump.py` (compiling never does), write the CHANGELOG
    section of the new version, run `URTC_CI=1 py -3 tools/ci_validate.py` and push to `main`.

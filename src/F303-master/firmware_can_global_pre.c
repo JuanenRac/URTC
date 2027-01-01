@@ -20,6 +20,10 @@
 #include "urtc_boot_session.h"
 #include "firmware_safety.h"
 #include "urtc_can_ids.h"
+#include "fw_all_safe.h"
+
+// The real one is in firmware_can_pastejetting.c; a suite that does not link it keeps this empty one.
+__attribute__((weak)) void PasteValve_StopNow(void) {}
 
 // The answer to 0x110, and to a clear-error command: the tool, the flags, the thermal fault, the reset cause, why the error is latched and what the
 // last clear-error command did.
@@ -76,11 +80,16 @@ void Handle_CAN_GlobalCommands_PreErrorGate(void) {
             // Explicit, inline shutdown of every actuator - not deferred to
             // system_error_flag's usual next-loop-iteration handling, since
             // there won't BE a next iteration once NVIC_SystemReset() runs.
-            __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
-            __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
-            HAL_GPIO_WritePin(TMC_ENN_PORT, TMC_ENN_PIN, GPIO_PIN_SET);   // stepper tools: HIGH disables
-            HAL_GPIO_WritePin(DRILL_BRAKE_PORT, DRILL_BRAKE_PIN, GPIO_PIN_RESET); // PB9 LOW: brakes the drill, locks the laser
-            HAL_GPIO_WritePin(T12_PWM_PORT, T12_PWM_PIN, GPIO_PIN_RESET); // heater off
+            // The pins first (fw_all_safe.h). TIM1 and TIM2 are started only for some tools: writing through a handle that was never
+            // set up is a fault, and the board would stop here instead of entering the bootloader.
+            Outputs_CutPins();
+            if (htim1.Instance != NULL) {
+                __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 0);
+            }
+            if (htim2.Instance != NULL) {
+                __HAL_TIM_SET_COMPARE(&htim2, TIM_CHANNEL_1, 0);
+            }
+            PasteValve_StopNow();
             // A plain cycle-counted wait, not HAL_Delay(): HAL_Delay()
             // depends on SysTick advancing the millisecond tick, but
             // SysTick's priority is numerically lower than this CAN ISR's

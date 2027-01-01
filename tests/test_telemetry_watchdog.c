@@ -20,6 +20,7 @@ TIM_HandleTypeDef htim1, htim2, htim3;
 volatile ToolMode_t active_tool;
 volatile uint8_t system_error_flag, system_error_reason;
 volatile uint16_t target_temperature;
+volatile uint16_t current_temperature;
 volatile uint8_t laser_power_setpoint, drill_speed, layer_fan_duty, uv_curing_duty, hotair_blower_duty, hotend_fan_duty;
 volatile uint32_t laser_last_kick_tick, drill_last_kick_tick, solder_iron_last_kick_tick, hotend_heater_last_kick_tick;
 volatile uint32_t layer_fan_last_kick_tick, uv_curing_last_kick_tick, hotair_blower_last_kick_tick, hotend_fan_last_kick_tick;
@@ -178,6 +179,16 @@ static void test_shared_families(int *failures)
     TEST_ASSERT(hotair_blower_duty == 50 && !system_error_flag, "blower is allowed 1000 ms (500 ms is fine)");
     Watchdog_Safety_SolderIron();
     TEST_ASSERT(target_temperature == 0 && system_error_flag, "the hot-air heater of the same tool is held to 250 ms");
+
+    // the blower of a nozzle that is still hot is not cut with the error: it cools it
+    current_temperature = 260;
+    fake_tick = 2000;
+    Watchdog_Safety_HotAirBlower();
+    TEST_ASSERT(hotair_blower_duty == 0 && fake_tim_compare[0] == (128u * 3199u) / 255u, "a lost link with a hot nozzle leaves the blower cooling it");
+    current_temperature = 45;
+    Watchdog_Safety_HotAirBlower();
+    TEST_ASSERT(fake_tim_compare[0] == 0, "and stops it once the nozzle is cool");
+    current_temperature = 0;
 }
 
 static void test_hotend_fan_stall(int *failures)

@@ -17,6 +17,8 @@ Must be reported **privately and immediately** to `electrohobby3d@gmail.com`.
   tools, including arming the laser. Installations must meet the
   requirements in [`docs/CAN_THREAT_MODEL.TXT`](docs/CAN_THREAT_MODEL.TXT) -
   above all a hardware interlock independent of the MCU and a closed bus.
-- Boards built with the public development signing key accept firmware
-  signed by anyone - release boards are built with a private key, see
-  [`docs/FIRMWARE_SIGNING.TXT`](docs/FIRMWARE_SIGNING.TXT).
+- A bootloader built with the development trust table accepts firmware
+  signed by anyone. Release bootloaders hold only public Ed25519 keys (no
+  secret at all) and refuse an image whose signed rollback counter is below
+  their floor, see [`docs/FIRMWARE_SIGNING.TXT`](docs/FIRMWARE_SIGNING.TXT)
+  and [`docs/KEYS.md`](docs/KEYS.md).

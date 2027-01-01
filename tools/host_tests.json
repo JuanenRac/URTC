@@ -1489,6 +1489,37 @@
    ]
   },
   {
+   "name": "bootloader_boot_confirm",
+   "test": "tests/test_bootloader_boot.c",
+   "sources": [
+    "tests/host_hal/fake_hal.c",
+    "src/F303-master/boot/bootloader_main.c",
+    "src/F303-master/boot/bootloader_oled.c",
+    "src/F303-master/boot/bootloader_protocol.c",
+    "src/F303-master/boot/bootloader_flash.c",
+    "src/F303-master/boot/bootloader_crypto.c",
+    "src/F303-master/boot/bootloader_trust.c",
+    "src/F303-master/boot/bootloader_ed25519.c"
+   ],
+   "includes": [
+    "tests",
+    "tests/host_hal",
+    "src/F303-master/boot",
+    "src/common",
+    "tests/vectors"
+   ],
+   "extra": [
+    "-Wno-cpp",
+    "-Wno-int-to-pointer-cast"
+   ],
+   "defines": [
+    "-Dmain=bootloader_main_entry",
+    "-DURTC_HOST_TEST",
+    "-DURTC_TRUST_DEV",
+    "-DURTC_BOOT_CONFIRM_LIMIT=3"
+   ]
+  },
+  {
    "name": "bootloader_boot_return_on",
    "test": "tests/test_bootloader_boot.c",
    "sources": [

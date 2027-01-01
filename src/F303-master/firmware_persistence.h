@@ -17,4 +17,7 @@ void SavedState_Load(void);
 // FRAM_MIN_SAVE_INTERVAL_MS has passed since the last write.
 void SavedState_MaybeSave(void);
 
+// The tool selected for the free configuration, from the record of the hardware configuration. 1 = the record is valid and `selection` is set.
+uint8_t HardwareConfig_ReadFreeTool(uint8_t *selection);
+
 #endif // FIRMWARE_PERSISTENCE_H

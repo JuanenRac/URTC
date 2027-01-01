@@ -573,8 +573,6 @@ static uint8_t FlushPageBuffer(void) {
     }
     uint8_t ok = Flash_WriteVerified(page_addr, page_buffer, FLASH_PAGE_SIZE);
     if (ok) {
-        CAN_SendPageAck(current_page_index);
-        current_page_index++;
         page_buffer_fill = 0;
         HAL_IWDG_Refresh(&hiwdg);
         // update_total_size > 0 is already guaranteed by this point (only
@@ -584,6 +582,10 @@ static uint8_t FlushPageBuffer(void) {
         uint8_t pct = (update_total_size > 0) ?
             (uint8_t)(((uint64_t)update_bytes_received * 100) / update_total_size) : 0;
         OLED_DrawProgressBar_Boot(pct);
+        // The acknowledgement goes last: it tells the host to send the next page, and the receive FIFO holds three frames. Drawing the bar takes
+        // several milliseconds, in which the frames of a host that had already been answered would be lost.
+        CAN_SendPageAck(current_page_index);
+        current_page_index++;
     }
     return ok;
 }
