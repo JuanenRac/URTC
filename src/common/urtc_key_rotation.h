@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // [FIRMWARE] portable C held to the shared vectors on the host (conformance/key_rotation_vectors.json); the twin of src/urtc_common/key_rotation.py.
-// Nothing here is wired into a bootloader and nothing is built for the board: it is the decision a bootloader will take once the metadata fields and the clock
+// In the main bootloader only when built with URTC_BL_ROTATION_COMMAND (off by default): it is the decision a bootloader will take once the metadata fields and the clock
 // of the window exist.
 //
 // A bootloader trusts a CURRENT key and, while a rotation is in progress, also the PREVIOUS one. Keys are named by their fingerprint (the first 8 bytes of the

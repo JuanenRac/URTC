@@ -3,8 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-// [FIRMWARE] not built for the board and not flashed: portable C held to the shared scenarios on the host (conformance/bootloader_select_vectors.json). Nothing
-// in a bootloader calls it yet.
+// [FIRMWARE] Used by the main bootloader; portable C also held to the shared scenarios on the host (conformance/bootloader_select_vectors.json).
 //
 // Addressing one bootloader by its serial number when several share a bus. The serial is 32 bits folded from the 96-bit unique ID of the STM32 (the fold the
 // application already uses for its multinode serial); a blank one (0 or 0xFFFFFFFF) takes no part. A bootloader that hears a command on 0x7EA is in
@@ -25,6 +24,7 @@
 #ifndef URTC_BL_SELECT_H
 #define URTC_BL_SELECT_H
 
+#include <stddef.h>   /* NULL */
 #include <stdint.h>
 
 #define URTC_BL_ID_CMD            0x7EAu

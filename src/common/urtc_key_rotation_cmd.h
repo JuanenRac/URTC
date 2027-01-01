@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 // [FIRMWARE] portable C held to the shared vectors on the host (conformance/key_rotation_command_vectors.json); the twin of
-// src/urtc_common/key_rotation_command.py. Nothing here is wired into a bootloader and nothing is built for the board.
+// src/urtc_common/key_rotation_command.py. In the main bootloader only when built with URTC_BL_ROTATION_COMMAND (off by default).
 //
 // The signed command that starts a rotation of the signing key, with the time of the HOST: the host signs, the bootloader only verifies. The record (big-endian,
 // 100 bytes): signer id (8) | new current id (8) | previous id (8, zeros: none) | window seconds (4) | host time (4) | counter (4) | Ed25519 signature (64). The

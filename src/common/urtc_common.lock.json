@@ -1,14 +1,14 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.8",
+  "urtc_common_version": "0.4.0",
   "files": {
     "urtc_auth.h": {
       "from": "firmware_base/urtc_auth.h",
-      "sha256": "bb44a7cee02c16fdd737928c69292017c5bf7e5b13be89c18b3e37cb84e38a71"
+      "sha256": "e08a21194583fdb3efda2cfe1de5ef0d0a955fd41f056f5f877a630b48ba2b11"
     },
     "urtc_bl_select.h": {
       "from": "firmware_base/urtc_bl_select.h",
-      "sha256": "e58c6e5d9f67a5f3828ec9e5baaae7c49c11d2fd5bb6d9ea8909fdacb11ca046"
+      "sha256": "eba8fce8eb54b5467bd4718aad062af4beb74ef22dc480c6e0e40138e4e6fe41"
     },
     "urtc_bl_serial.h": {
       "from": "firmware_base/urtc_bl_serial.h",
@@ -16,7 +16,7 @@
     },
     "urtc_can_ids.h": {
       "from": "generated/urtc_can_ids.h",
-      "sha256": "27eb2187c6ecd6db6099d438e6b5e12af66683dcc227ce77a5456078a24fce9f"
+      "sha256": "94d078e8a0446998cb637db5d43a17ecea5c6efeee830280b4e57e938e1708fc"
     },
     "urtc_downgrade_order.h": {
       "from": "firmware_base/urtc_downgrade_order.h",
@@ -24,7 +24,7 @@
     },
     "urtc_ed25519.c": {
       "from": "firmware_base/urtc_ed25519.c",
-      "sha256": "2bc1241bf7625ed30e653e4f1fe8cff8a3972e6699d77b7d30e14f57e57ebcb0"
+      "sha256": "29cf6352759c86afa9c5cfd1df6138ceac3469e9863933281ca642998abc4c37"
     },
     "urtc_ed25519.h": {
       "from": "firmware_base/urtc_ed25519.h",
@@ -36,11 +36,11 @@
     },
     "urtc_key_rotation.h": {
       "from": "firmware_base/urtc_key_rotation.h",
-      "sha256": "7541ff2be58f1d1ba01df3c14de5c71c1e5e1183e062772e1fe46bac3e43c5a1"
+      "sha256": "f549cbd4eb0fa24878dcccbd0e1b960f0073471f63ffba08de7c1f997751fdc7"
     },
     "urtc_key_rotation_cmd.h": {
       "from": "firmware_base/urtc_key_rotation_cmd.h",
-      "sha256": "c386bba4ef2e4a06844ecfebe9db648b3a4ca660c729c9e27b50ba9daa16e152"
+      "sha256": "adf800b89aee74e7d37f80feec8cb445e217851ac841fb2bf5ca3b0d722b1eed"
     },
     "urtc_version_compat.h": {
       "from": "firmware_base/urtc_version_compat.h",

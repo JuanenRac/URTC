@@ -3,8 +3,8 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-// [FIRMWARE] not built for the board and not flashed: portable C held to the shared vectors on the host (conformance/signed_image_vectors.json). Nothing in a
-// bootloader calls it yet. The decision a bootloader takes at the end of an update, after it has the image in the backup slot: may it be installed?
+// [FIRMWARE] Used by the main bootloader; portable C also held to the shared vectors on the host (conformance/signed_image_vectors.json).
+// The decision a bootloader takes at the end of an update, after it has the image in the backup slot: may it be installed?
 //
 // What is signed is a fixed 88-byte record, never the image: "URTC-IMG-SIG-V1\0" (16), bytes 0..27 of the image header (28: hardware id, the four version
 // components, payload length and CRC-32), the SHA-256 of the payload (32), the rollback counter (4, big-endian) and the key id (8: the first 8 bytes of the

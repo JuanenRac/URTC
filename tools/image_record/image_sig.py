@@ -5,7 +5,7 @@
 # =============================================================================
 """The signature of an image as a record apart from the build: the ``.imgsig`` file and the trust table of the bootloader.
 
-[FIRMWARE] Host reference only; nothing is built for a board and no bootloader reads these bytes yet. See ``docs/SIGNATURE_SEPARATION.md``.
+[FIRMWARE] Host reference of what the main bootloader reads. See ``docs/SIGNATURE_SEPARATION.md``.
 
 ``.imgsig``: the 76-byte record that travels with an image (``key id (8) | counter (4, big-endian) | Ed25519 signature (64)``, see ``image_auth``) written as
 152 hexadecimal digits on one line. It is made after the build, from the header, the SHA-256 of the payload and the counter, so the build needs no key.

@@ -5,7 +5,7 @@
 # =============================================================================
 """The Ed25519 authentication of a firmware image: host reference of ``firmware_base/urtc_auth.h``.
 
-[FIRMWARE] The bootloader side is designed and tested on the host only; nothing is built for the board or flashed. See ``docs/BOOTLOADER_AUTH.md``.
+[FIRMWARE] The main bootloader takes this decision; tested on the host, not recorded as run on a board. See ``docs/BOOTLOADER_AUTH.md``.
 
 What is signed is a fixed 88-byte record, never the whole image, because a bootloader cannot hold 112 KB in RAM:
 
