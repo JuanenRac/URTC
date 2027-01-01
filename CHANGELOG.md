@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.9] - Laser interlock on the connector pin, and stops that stay in force
+
+This release also carries the changes listed under 0.5.8, which was not published as a release.
+
 ### Changed
 
 - **The compatibility table is current:** `docs/COMPATIBILITY.md` is copied again from URTC-COMMON 0.4.0 and names the current version of every project.
