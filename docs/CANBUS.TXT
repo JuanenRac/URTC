@@ -2201,11 +2201,11 @@ GENERATED REFERENCE (from the specification in URTC-COMMON)
 
 A. Summary
 
-[[ BEGIN GENERATED summary sha256=b51ba245b2b12b53882337dc4aced2cde30d46a286d182497e4e593a6a107fbb ]]
+[[ BEGIN GENERATED summary sha256=028726fd2bc427ad211dd3a0ea42c3d76be8c70d98e15fea43d92c0e5d8557f3 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 URTC CAN protocol: protocol version 2, byte order big.
-107 identifiers, 25 tool profiles, 26 enumerations, 49 constants, 5 magic payloads, 27 registers of the expansion slave.
+107 identifiers, 25 tool profiles, 26 enumerations, 49 constants, 5 magic payloads, 28 registers of the expansion slave.
 
 Machine-readable specification of the CAN bus protocol of the URTC tool head: every identifier with its direction, length rule and payload layout, the magic payloads, the registers of the expansion slave, the version procedures and the SLCAN subset the host tools rely on. All multi-byte fields are big-endian.
 [[ END GENERATED summary ]]
@@ -2328,7 +2328,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 
 C. Field layouts and examples
 
-[[ BEGIN GENERATED layouts sha256=2a625f7cfec38929cc4d3480684382c54490ea7198d9a05d25170ee6127c7991 ]]
+[[ BEGIN GENERATED layouts sha256=df133dfbd68c045353ae8d3ce2929134f85c89ee77ec1c280e98c5c3de7f5453 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 ### 0x095 IMPACT_EVENT - Impact register (touch probe, maximum priority)
@@ -2586,13 +2586,13 @@ Example triggered: data 01 (endstop=1)
 
 ### 0x170 PRINTER_THERMAL_MOTION - Nozzle setpoint and extruder motion
 
-host to board; handled by the application; tools: 10; refused while a critical error is declared; timing: watchdog_ms 250; the firmware accepts DLC 2-8.
+host to board; handled by the application; tools: 10; refused while a critical error is declared; timing: watchdog_ms 250; the firmware accepts DLC 2 or 6 or 7 or 8.
 
 request, DLC 6
 
 | Byte | Width | Type | Field | Values | Note |
 |---|---|---|---|---|---|
-| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | The hosts offer 0 to 300 C; the firmware hard ceiling is 310 C. |
+| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | 0 to 300 C. A setpoint above 300 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
 | 2 | 1 | u8 | extruder_direction | enum extruder_direction |  |
 | 3 | 3 | u24 | extruder_steps |  |  |
 
@@ -2604,7 +2604,7 @@ request (heater_only), DLC 2: Only the heater: the setpoint is set and the watch
 
 | Byte | Width | Type | Field | Values | Note |
 |---|---|---|---|---|---|
-| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | The hosts offer 0 to 300 C; the firmware hard ceiling is 310 C. |
+| 0 | 2 | u16 | nozzle_setpoint_c | 0..300, C | 0 to 300 C. A setpoint above 300 is not clipped: the firmware sets it to 0 and latches the thermal critical error. |
 
 Example keep a 200 C setpoint alive without touching the extruder: data 00C8 (nozzle_setpoint_c=200)
 
@@ -2912,7 +2912,7 @@ request, DLC 1-8
 
 Example first chunk: data 00 (chunk_index=0)
 
-Note: Implemented by the firmware and not described in the protocol prose; no host implements it. Answered with four frames of 0x1A9.
+Note: Implemented by the firmware and not described in the protocol prose; the Web Studio and the tester read it. Answered with four frames of 0x1A9.
 
 ### 0x1A9 BLACKBOX_CHUNK - One chunk of the fault recorder
 
@@ -3139,7 +3139,7 @@ request, DLC 4
 Example clear: data 434C4552 (magic=434C4552)
 
 Note: Works only while the CLEAR_ERROR feature of 0x1AE runs; with it off the command changes nothing and 0x111 says so in its last byte.
-Note: The error is lifted only when the temperature of the tool is known and below CLEAR_ERROR_MAX_TEMP_C and every actuator is at zero (laser, drill, heater set-points, fans, UV, hot-air blower, stepper moves); otherwise it stays and the last byte of 0x111 says why. An error for lack of a valid tool is never lifted, and neither is one that came from the emergency stop frame 0x001 (ESTOP_FOLLOW feature): that one ends with a release on 0x001.
+Note: The error is lifted only when the temperature of the tool is known and below CLEAR_ERROR_MAX_TEMP_C and every actuator is at zero (laser, drill, heater set-points, fans, UV, hot-air blower, stepper moves; the heatsink fan may run); otherwise it stays and the last byte of 0x111 says why. An error for lack of a valid tool is never lifted, and neither is one that came from the emergency stop frame 0x001 (ESTOP_FOLLOW feature): that one ends with a release on 0x001.
 Note: Always answered with 0x111, whose error_reason byte tells why the error was latched and whose last byte tells what this command did.
 
 ### 0x1B8 HEALTH_PROFILE - Periodic health frame of the board (only while the health feature runs)
@@ -3521,7 +3521,7 @@ request, DLC 2-8
 
 Example PWM stop channel 1: data 3201 (register=50, payload=01)
 
-Note: Implemented by the firmware; no host implements it. Writes an arbitrary application register of the expansion slave, with no magic payload and no allow-list: a security gap to close before any host sends it (see docs/CONTRACTS.md).
+Note: Implemented by the firmware; no host implements it. Writes an application register of the expansion slave, with no magic payload; the firmware relays only the registers and lengths of its allow-list and drops the rest without an answer (see docs/CONTRACTS.md).
 
 ### 0x221 SLAVE_REG_READ - Read a slave application register (generic)
 
@@ -4479,7 +4479,7 @@ clear_error_result - Outcome of the last clear-error command (prefix CLEAR_ERROR
 
 F. Constants
 
-[[ BEGIN GENERATED constants sha256=a5e7aab120623aaf6a70ffb9a53f6e57b8719d914d718b5ef927f0c4a54115cc ]]
+[[ BEGIN GENERATED constants sha256=df76fa5efc875b002afb542c0f173f4c93685b6e9ca09567e9b44f2d00025691 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 | Name | Value | Unit | Group | Title |
@@ -4517,7 +4517,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 | READBACK_ACK_TIMEOUT_MS | 3000 | ms | timing | The bootloader gives up on a read-back page not acknowledged in this time |
 | HOTEND_FAN_STALL_MS | 3000 | ms | timing | Hotend fan at duty above 0 with 0 RPM for this long is a critical error |
 | HEATER_SETPOINT_MAX_C | 445 | C | protocol | Highest heater setpoint the firmware accepts (soldering iron and hot air) |
-| NOZZLE_SETPOINT_MAX_C | 300 | C | protocol | Highest nozzle setpoint the hosts offer (hard ceiling in the firmware: 310) |
+| NOZZLE_SETPOINT_MAX_C | 300 | C | protocol | Highest nozzle setpoint: above it the firmware sets the setpoint to 0 and latches the thermal critical error |
 | AOI_STROBE_MAX_MS | 500 | ms | protocol | Highest strobe period the hosts offer |
 | WELD_PULSE_MAX_MS | 2000 | ms | protocol | Longest weld pulse; the firmware clamps to it |
 | PASTE_PULSE_MAX_MS | 255 | ms | protocol | Longest paste-jetting pulse that fits the byte |
@@ -4551,7 +4551,7 @@ Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_do
 
 H. Registers of the expansion slave
 
-[[ BEGIN GENERATED registers sha256=20dfed6878f0bdd5eca0f849109888b7cc840b181494162a259d5ab293cfbe24 ]]
+[[ BEGIN GENERATED registers sha256=ed9b9a1de030bee700939169395174177ecb7a42737b405fef49b1a660093d9a ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 slave_bootloader: Registers of the expansion slave bootloader (I2C link bus, address 0x42)
@@ -4587,6 +4587,7 @@ slave_application: Registers of the expansion slave application (I2C link bus, a
 | 32 | ADS_CONFIGURE | write | 2 | 0x240 | ADS1115 configuration register |
 | 33 | ADS_TRIGGER | write | 0 | 0x241 | Start a conversion |
 | 34 | ADS_READ | read | 2 | 0x242 | Last conversion result, signed |
+| 35 | ADS_STATUS | read | 1 |  | Whether ADS_READ holds the last conversion asked for: 0xA0 none, 0xA1 valid, 0xA2 pending, 0xA3 error |
 | 48 | PWM_CONFIGURE | write | 3 | 0x230 | Channel (1) and frequency in Hz (2) |
 | 49 | PWM_PULSE | write | 3 | 0x231 | Channel, duty percent, duration in ms |
 | 50 | PWM_STOP | write | 1 |  | Channel to stop |
@@ -4635,7 +4636,7 @@ Several tool heads on one bus. Status: implemented in the firmware behind a swit
 
 K. Tool rack frames (0x260-0x261)
 
-[[ BEGIN GENERATED rack sha256=a2026046e03ff485fd0ab55999e4f1bfdd9921b4414ca98a1ce0f24d931a7d16 ]]
+[[ BEGIN GENERATED rack sha256=927ce76abe0216b98a9f55bd8f2fbb255ca15f5439f52c133e13edf72d79fa96 ]]
 Generated from spec/can_protocol.json of URTC-COMMON by tools/generate_canbus_doc.py. Do not edit between the markers.
 
 Frames of the tool rack (URTC-SMART-RACK). The two CAN frames of the tool rack: the pre-heat order the host sends and the reply the rack gives to a command, an acknowledgement or a refusal with its reason. They sit in the block of identifiers 0x260 to 0x26F reserved for the rack, apart from the messages above: the tool head does not answer them, and a gateway forwards the reply towards the network and refuses the order and the reply towards the bus. The reply is the same three bytes as the payload of the acknowledgement (0x81) and refusal (0x82) frames of the serial link of the rack; on CAN the kind is told by the reason. There is no sequence number in the CAN reply: a sender matches it with its order by the command and the tool.
@@ -4674,7 +4675,7 @@ Example temperature out of range on tool 10: data 010A04 (command=1, tool=10, re
 
 Example unknown command, no tool: data 40FF08 (command=64, tool=255, reason=8)
 
-Note: The rack never sends 255 as the reason; a reason above 8 is a malformed frame.
+Note: The rack never sends 255 as the reason; a reason above 9 is a malformed frame.
 
 Reasons of the reply (byte 2 of 0x261):
 

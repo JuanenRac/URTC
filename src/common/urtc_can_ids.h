@@ -47,7 +47,7 @@
 #define URTC_READBACK_ACK_TIMEOUT_MS 0xBB8u  /* The bootloader gives up on a read-back page not acknowledged in this time */
 #define URTC_HOTEND_FAN_STALL_MS 0xBB8u  /* Hotend fan at duty above 0 with 0 RPM for this long is a critical error */
 #define URTC_HEATER_SETPOINT_MAX_C 0x1BDu  /* Highest heater setpoint the firmware accepts (soldering iron and hot air) */
-#define URTC_NOZZLE_SETPOINT_MAX_C 0x12Cu  /* Highest nozzle setpoint the hosts offer (hard ceiling in the firmware: 310) */
+#define URTC_NOZZLE_SETPOINT_MAX_C 0x12Cu  /* Highest nozzle setpoint: above it the firmware sets the setpoint to 0 and latches the thermal critical error */
 #define URTC_AOI_STROBE_MAX_MS 0x1F4u  /* Highest strobe period the hosts offer */
 #define URTC_WELD_PULSE_MAX_MS 0x7D0u  /* Longest weld pulse; the firmware clamps to it */
 #define URTC_PASTE_PULSE_MAX_MS 0xFFu  /* Longest paste-jetting pulse that fits the byte */
@@ -927,6 +927,7 @@
 #define URTC_SLAVE_APP_REG_ADS_CONFIGURE 0x20u
 #define URTC_SLAVE_APP_REG_ADS_TRIGGER 0x21u
 #define URTC_SLAVE_APP_REG_ADS_READ 0x22u
+#define URTC_SLAVE_APP_REG_ADS_STATUS 0x23u
 #define URTC_SLAVE_APP_REG_PWM_CONFIGURE 0x30u
 #define URTC_SLAVE_APP_REG_PWM_PULSE 0x31u
 #define URTC_SLAVE_APP_REG_PWM_STOP 0x32u

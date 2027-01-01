@@ -1,10 +1,10 @@
 {
   "format": 1,
-  "urtc_common_version": "0.3.9",
+  "urtc_common_version": "0.4.0",
   "files": {
     "__init__.py": {
       "from": "src/urtc_common/__init__.py",
-      "sha256": "7cf86ea9fa813e202f8d691957ad724a262c6d7126418b84b1d5aa47630450d0"
+      "sha256": "0e3634bba5e33808e87e7af3f3f33fc040b40957e9f58b9559e29ff9ae93e3f4"
     },
     "downgrade_order.py": {
       "from": "src/urtc_common/downgrade_order.py",
@@ -16,7 +16,7 @@
     },
     "image_auth.py": {
       "from": "src/urtc_common/image_auth.py",
-      "sha256": "8187422f3bac5b000760f35e0c6ba5a58a0d61eb178b1da4420ac10669f4fa71"
+      "sha256": "4ac56d3ba8a4d4b496e280444b97a9028ddbd585e3dd112876e3880073bed860"
     },
     "image_header.py": {
       "from": "src/urtc_common/image_header.py",
@@ -24,7 +24,7 @@
     },
     "image_sig.py": {
       "from": "src/urtc_common/image_sig.py",
-      "sha256": "b733d51f1fa144b955c33ab564d49fb06034bfd15db27bab82d3aadccec58cb9"
+      "sha256": "e85c5849fd40303e74b69c276ad95e644d6eab33bcd0cb845a69d64ef3c23c7a"
     }
   }
 }

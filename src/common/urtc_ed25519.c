@@ -3,7 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-// [FIRMWARE] not built for the board and not flashed. Ed25519 signature verification and the SHA-512 it needs; see urtc_ed25519.h. The group arithmetic
+// [FIRMWARE] Used by the main bootloader. Ed25519 signature verification and the SHA-512 it needs; see urtc_ed25519.h. The group arithmetic
 // follows the public-domain TweetNaCl design (16 limbs of 16 bits, no data-dependent table lookups); the constants below were computed from the curve
 // definition (tools/make_ed25519_vectors.py checks them against the Python reference), the SHA-512 constants from the cube and square roots of the first
 // primes, as FIPS 180-4 defines them.
